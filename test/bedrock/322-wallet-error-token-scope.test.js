@@ -61,14 +61,14 @@ function mockRes() {
   };
 }
 
-// The SpruceID profile can return an invalid exchange without throwing when
-// its verifier reports an error. That reaches the response-token path even on
-// upstream 10.6.2, where the standard OID4VP handler rejects a bare error.
-function makeExchange() {
+// The SpruceID verifier and the standard OID4VP handler can both return
+// an invalid exchange through the callback and result-token path.
+function makeExchange(profile = '18013-7-Annex-D-spruceid') {
   return {
     id: 'wallet-error-scope-exchange',
     workflowId: workflow.clientId,
     state: 'active',
+    sequence: 0,
     step: 'default',
     // Written at exchange creation, long before any authorization code is
     // minted, so it is present on an exchange that never completed.
@@ -79,8 +79,10 @@ function makeExchange() {
     },
     variables: {
       procedurePath: 'verification',
-      profile: '18013-7-Annex-D-spruceid',
-      dcApiSession: {id: 'session-id', clientSecret: 'session-secret'},
+      profile,
+      ...(profile === '18013-7-Annex-D-spruceid' && {
+        dcApiSession: {id: 'session-id', clientSecret: 'session-secret'}
+      }),
       workflowOnlyVariable: 'server-side-only',
       authorizationRequest: {
         response_mode: 'direct_post',
@@ -121,9 +123,8 @@ describe('wallet-error response token scope', function() {
     dcApiStub.restore();
   });
 
-  async function respond(responseBody) {
+  async function respond(responseBody, exchange = makeExchange()) {
     let res;
-    const exchange = makeExchange();
     await withStubs(
       () => [
         sinon.stub(database.collections.Exchanges, 'replaceOne').resolves(),
@@ -149,6 +150,37 @@ describe('wallet-error response token scope', function() {
   function tokenFrom(redirectUri) {
     return new URL(redirectUri).searchParams.get('exchange_token');
   }
+
+  it('returns a display-only redirect for a standard OID4VP denial',
+    async function() {
+      const exchange = makeExchange('OID4VP-1.0');
+      const res = await respond({
+        error: 'access_denied',
+        state: AUTHORIZATION_REQUEST_STATE
+      }, exchange);
+
+      expect(res.statusCode).to.equal(200);
+      expect(res.body.exchange.state).to.equal('invalid');
+      expect(res.body.exchange.oidc).to.be(undefined);
+      expect(res.body.exchange.successViewFields).to.eql([]);
+      const payload = await verifyExchangeResultToken(
+        tokenFrom(res.body.redirect_uri));
+      expect(payload.scope).to.equal('exchange:partial');
+      expect(payload.exchangeId).to.equal(exchange.id);
+    });
+
+  it('rejects a standard OID4VP denial with the wrong state before callback',
+    async function() {
+      const callback = sinon.spy(service, 'processCallback');
+      const res = await respond({
+        error: 'access_denied',
+        state: 'wrong-state'
+      }, makeExchange('OID4VP-1.0'));
+
+      expect(res.statusCode).to.equal(400);
+      expect(res.body.redirect_uri).to.be(undefined);
+      expect(callback.called).to.equal(false);
+    });
 
   // Anyone holding the public interaction link can post a wallet error, so
   // the redirect it earns must not outrank the link itself.
