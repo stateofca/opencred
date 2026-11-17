@@ -1022,6 +1022,17 @@ export const mergeTranslations = (parentTranslations, childTranslations) => {
   return merged;
 };
 
+const withRootIssuers = ({opencred, workflow}) => {
+  if(workflow.trustedCredentialIssuers !== undefined ||
+    !Array.isArray(opencred.trustedCredentialIssuers)) {
+    return workflow;
+  }
+  return {
+    ...workflow,
+    trustedCredentialIssuers: [...opencred.trustedCredentialIssuers]
+  };
+};
+
 /**
  * Populate workflow with defaults from root brand and configFrom parent.
  *
@@ -1029,6 +1040,9 @@ export const mergeTranslations = (parentTranslations, childTranslations) => {
  * parent workflow. Type-specific fields (query, dcql_query, etc.) are never
  * inherited — the child must always provide its own type and credential
  * request configuration.
+ *
+ * A workflow that omits trustedCredentialIssuers, after configFrom
+ * inheritance, falls back to the root-level list. An explicit [] opts out.
  *
  * @param {object} options - Options object.
  * @param {object} options.opencred - The opencred configuration object.
@@ -1060,20 +1074,20 @@ export const applyWorkflowDefaults = ({opencred, workflows, workflow}) => {
       inherited.translations, workflow.translations
     );
 
-    return {
+    return withRootIssuers({opencred, workflow: {
       ...inherited,
       ...workflow,
       brand: mergedBrand,
       ...(mergedTranslations && {translations: mergedTranslations})
-    };
+    }});
   }
 
   // No configFrom: merge base brand with workflow's brand overrides
   const mergedBrand = {...baseBrand, ...(workflow.brand ?? {})};
-  return {
+  return withRootIssuers({opencred, workflow: {
     ...workflow,
     brand: mergedBrand
-  };
+  }});
 };
 
 /**

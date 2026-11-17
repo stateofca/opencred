@@ -301,6 +301,54 @@ describe('Config - configFrom inheritance', function() {
   });
 });
 
+describe('Config - root trustedCredentialIssuers fallback', function() {
+  const rootIssuers = ['did:web:root.example.com'];
+  const withRoot = {defaultBrand, trustedCredentialIssuers: rootIssuers};
+  const query = [{type: ['VerifiableCredential'],
+    context: ['https://www.w3.org/ns/credentials/v2']}];
+  const resolve = ({opencred = withRoot, workflow, parent}) =>
+    applyWorkflowDefaults({
+      opencred, workflow,
+      workflows: parent ? [parent, workflow] : [workflow]
+    });
+
+  it('should use root issuers list if workflow omits it', function() {
+    const result = resolve({
+      workflow: {clientId: 'omitted', type: 'native', query}
+    });
+    expect(result.trustedCredentialIssuers).to.eql(rootIssuers);
+    expect(result.trustedCredentialIssuers).to.not.be(rootIssuers);
+  });
+
+  it('should keep an explicit empty list', function() {
+    const result = resolve({
+      workflow: {clientId: 'empty', type: 'native', query,
+        trustedCredentialIssuers: []}
+    });
+    expect(result.trustedCredentialIssuers).to.eql([]);
+  });
+
+  it('should prefer a configFrom parent list, including []', function() {
+    for(const parentIssuers of [['did:web:parent.example.com'], []]) {
+      const result = resolve({
+        parent: {...baseNativeWorkflow,
+          trustedCredentialIssuers: parentIssuers},
+        workflow: {clientId: 'child', type: 'native',
+          configFrom: 'parent-native', query}
+      });
+      expect(result.trustedCredentialIssuers).to.eql(parentIssuers);
+    }
+  });
+
+  it('should leave the key undefined without a root list', function() {
+    const result = resolve({
+      opencred,
+      workflow: {clientId: 'no-root', type: 'native', query}
+    });
+    expect(result.trustedCredentialIssuers).to.be(undefined);
+  });
+});
+
 describe('Config - reCaptcha optional', function() {
   it('should parse config without reCaptcha section', function() {
     const configWithoutReCaptcha = {

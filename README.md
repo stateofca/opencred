@@ -110,10 +110,12 @@ trustedCredentialIssuers:
   workflow in [configs/combined.example.yaml](configs/combined.example.yaml).
   The embedded X.509 certificate in this DID expires July 9, 2027; a
   replacement DID will be published before that date.
-  Note that `trustedCredentialIssuers` is enforced **per-workflow only**; the
-  root-level `opencred.trustedCredentialIssuers` key accepted by the config
-  schema is not used by verification code. If the list is omitted or empty on a
-  workflow, no issuer allowlisting is applied for that workflow.
+  A workflow's `trustedCredentialIssuers` comes from the workflow itself, then
+  from its `configFrom` parent, then from the root-level
+  `opencred.trustedCredentialIssuers`. Set an explicit empty list (`[]`) on a
+  workflow to accept any issuer even when a root list is set. The list applies
+  to `jwt_vc_json` and `ldp_vc` credentials; `mso_mdoc` presentations are
+  checked against the `caStore` only.
 
 * **Accepting TEST California DMV Driver's License Credentials**: The DMV
   sometimes uses a issuer identify for pre-production testing, which requires

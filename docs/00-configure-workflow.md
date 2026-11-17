@@ -170,6 +170,10 @@ workflows:
 `oidc`, `callback`, `translations`, `trustedCredentialIssuers`,
 `untrustedVariableAllowList`, `public`, `clientSecret`.
 
+If neither the workflow nor its parent sets `trustedCredentialIssuers`, the
+root-level `opencred.trustedCredentialIssuers` applies. An explicit `[]` accepts
+any issuer.
+
 **Deep-merge behavior:**
 
 - **`brand`** is deep-merged in three levels: `defaultBrand` ← parent brand ←

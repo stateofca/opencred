@@ -9,6 +9,10 @@
   be the subject of the presented credential (its `sub` claim or a
   `credentialSubject.id`). A credential with no subject identifier is
   rejected.
+- **Security:** Apply the root-level `opencred.trustedCredentialIssuers` to
+  workflows that do not set their own list, directly or through `configFrom`.
+  Since 10.0.0 the root list was accepted by the schema but ignored, so those
+  workflows had no issuer allowlist. An explicit `[]` still accepts any issuer.
 
 ## 10.6.0 - 2026-11-04
 
