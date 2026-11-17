@@ -168,7 +168,6 @@ const checkTrust = async (certs, caSource = 'config') => {
         errors.push(`Certificate issuer not recognized.`);
       }
     }
-    i++;
   }
   return {verified: errors.length === 0, errors};
 };
