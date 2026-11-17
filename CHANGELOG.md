@@ -5,6 +5,10 @@
 ### Fixed
 - **Security:** Validate every certificate in an `x5c` chain, including the
   link to the CA store.
+- **Security:** Require the signer of an OID4VP `jwt_vp_json` presentation to
+  be the subject of the presented credential (its `sub` claim or a
+  `credentialSubject.id`). A credential with no subject identifier is
+  rejected.
 
 ## 10.6.0 - 2026-11-04
 

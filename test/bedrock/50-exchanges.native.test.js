@@ -62,6 +62,13 @@ const workflow = {
   })
 };
 
+// Stubbed verification results name a matching holder so the holder-binding
+// check passes; the tests that use them exercise other checks.
+const STUB_HOLDER = 'did:example:stub-holder';
+const stubVcResult = () => ({
+  verified: true, signer: {}, payload: {sub: STUB_HOLDER}
+});
+
 describe('Exchanges (Native)', async () => {
   let vp_token;
   let presentation_submission;
@@ -266,10 +273,11 @@ describe('Exchanges (Native)', async () => {
         const verifyUtilsStub = sinon.stub(verifyUtils, 'verifyPresentationJWT')
           .resolves({
             verified: true,
+            issuer: STUB_HOLDER,
             verifiablePresentation: {vc: {proof: {jwt: '...'}}}}
           );
         const verifyUtilsStub2 = sinon.stub(verifyUtils, 'verifyCredentialJWT')
-          .resolves({verified: true, signer: {}});
+          .resolves(stubVcResult());
         const updateStub = sinon.stub(
           database.collections.Exchanges, 'updateOne')
           .resolves();
@@ -416,10 +424,11 @@ describe('Exchanges (Native)', async () => {
         const verifyUtilsStub = sinon.stub(verifyUtils, 'verifyPresentationJWT')
           .resolves({
             verified: true,
+            issuer: STUB_HOLDER,
             verifiablePresentation: {vc: {proof: {jwt: '...'}}}}
           );
         const verifyUtilsStub2 = sinon.stub(verifyUtils, 'verifyCredentialJWT')
-          .resolves({verified: true, signer: {}});
+          .resolves(stubVcResult());
         const updateStub = sinon.stub(
           database.collections.Exchanges, 'updateOne')
           .resolves();
@@ -466,10 +475,11 @@ describe('Exchanges (Native)', async () => {
         const verifyUtilsStub = sinon.stub(verifyUtils, 'verifyPresentationJWT')
           .resolves({
             verified: true,
+            issuer: STUB_HOLDER,
             verifiablePresentation: {vc: {proof: {jwt: '...'}}}}
           );
         const verifyUtilsStub2 = sinon.stub(verifyUtils, 'verifyCredentialJWT')
-          .resolves({verified: true, signer: {}});
+          .resolves(stubVcResult());
         const updateStub = sinon.stub(
           database.collections.Exchanges, 'updateOne').resolves();
 
@@ -532,10 +542,11 @@ describe('Exchanges (Native)', async () => {
         const verifyUtilsStub = sinon.stub(verifyUtils, 'verifyPresentationJWT')
           .resolves({
             verified: true,
+            issuer: STUB_HOLDER,
             verifiablePresentation: {vc: {proof: {jwt: '...'}}}}
           );
         const verifyUtilsStub2 = sinon.stub(verifyUtils, 'verifyCredentialJWT')
-          .resolves({verified: true, signer: {}});
+          .resolves(stubVcResult());
         const updateStub = sinon.stub(
           database.collections.Exchanges, 'updateOne').resolves();
 
@@ -601,10 +612,11 @@ describe('Exchanges (Native)', async () => {
         const verifyUtilsStub = sinon.stub(verifyUtils, 'verifyPresentationJWT')
           .resolves({
             verified: true,
+            issuer: STUB_HOLDER,
             verifiablePresentation: {vc: {proof: {jwt: '...'}}}}
           );
         const verifyUtilsStub2 = sinon.stub(verifyUtils, 'verifyCredentialJWT')
-          .resolves({verified: true, signer: {}});
+          .resolves(stubVcResult());
         const updateStub = sinon.stub(
           database.collections.Exchanges, 'updateOne')
           .resolves();
@@ -671,11 +683,12 @@ describe('Exchanges (Native)', async () => {
             verifyUtils, 'verifyPresentationJWT')
             .resolves({
               verified: true,
+              issuer: STUB_HOLDER,
               verifiablePresentation: {vc: {proof: {jwt: '...'}}}}
             );
           const verifyUtilsStub2 = sinon.stub(
             verifyUtils, 'verifyCredentialJWT')
-            .resolves({verified: true, signer: {}});
+            .resolves(stubVcResult());
           const updateStub = sinon.stub(
             database.collections.Exchanges, 'updateOne')
             .resolves();
@@ -730,10 +743,11 @@ describe('Exchanges (Native)', async () => {
         const verifyUtilsStub = sinon.stub(verifyUtils, 'verifyPresentationJWT')
           .resolves({
             verified: true,
+            issuer: STUB_HOLDER,
             verifiablePresentation: {vc: {proof: {jwt: '...'}}}}
           );
         const verifyUtilsStub2 = sinon.stub(verifyUtils, 'verifyCredentialJWT')
-          .resolves({verified: true, signer: {}});
+          .resolves(stubVcResult());
         const updateStub = sinon.stub(
           database.collections.Exchanges, 'updateOne')
           .resolves();
@@ -782,10 +796,11 @@ describe('Exchanges (Native)', async () => {
         const verifyUtilsStub = sinon.stub(verifyUtils, 'verifyPresentationJWT')
           .resolves({
             verified: true,
+            issuer: STUB_HOLDER,
             verifiablePresentation: {vc: {proof: {jwt: '...'}}}}
           );
         const verifyUtilsStub2 = sinon.stub(verifyUtils, 'verifyCredentialJWT')
-          .resolves({verified: true, signer: {}});
+          .resolves(stubVcResult());
         const updateStub = sinon.stub(
           database.collections.Exchanges, 'updateOne')
           .resolves();
@@ -1016,12 +1031,13 @@ describe('OID4VP 1.0 trustedCredentialIssuers', () => {
         const verifyUtilsStub = sinon.stub(verifyUtils, 'verifyPresentationJWT')
           .resolves({
             verified: true,
+            issuer: STUB_HOLDER,
             verifiablePresentation: {
               verifiableCredential: [{proof: {jwt: realVcToken}}]
             }
           });
         const verifyUtilsStub2 = sinon.stub(verifyUtils, 'verifyCredentialJWT')
-          .resolves({verified: true, signer: {}});
+          .resolves(stubVcResult());
         const updateStub = sinon.stub(
           database.collections.Exchanges, 'updateOne')
           .resolves();
@@ -1114,13 +1130,14 @@ describe('OID4VP 1.0 trustedCredentialIssuers', () => {
             sinon.stub(verifyUtils, 'verifyPresentationJWT')
               .resolves({
                 verified: true,
+                issuer: STUB_HOLDER,
                 verifiablePresentation: {
                   verifiableCredential: [{proof: {jwt: realVcToken}}]
                 }
               });
           const verifyUtilsStub2 =
             sinon.stub(verifyUtils, 'verifyCredentialJWT')
-              .resolves({verified: true, signer: {}});
+              .resolves(stubVcResult());
           const updateStub = sinon.stub(
             database.collections.Exchanges, 'updateOne')
             .resolves();
@@ -1202,12 +1219,13 @@ describe('OID4VP 1.0 trustedCredentialIssuers', () => {
         const verifyUtilsStub = sinon.stub(verifyUtils, 'verifyPresentationJWT')
           .resolves({
             verified: true,
+            issuer: STUB_HOLDER,
             verifiablePresentation: {
               verifiableCredential: [{proof: {jwt: realVcToken}}]
             }
           });
         const verifyUtilsStub2 = sinon.stub(verifyUtils, 'verifyCredentialJWT')
-          .resolves({verified: true, signer: {}});
+          .resolves(stubVcResult());
         const updateStub = sinon.stub(
           database.collections.Exchanges, 'updateOne')
           .resolves();
@@ -1302,13 +1320,14 @@ describe('OID4VP JWT VP audience', () => {
             sinon.stub(verifyUtils, 'verifyPresentationJWT')
               .resolves({
                 verified: true,
+                issuer: STUB_HOLDER,
                 verifiablePresentation: {
                   verifiableCredential: [{proof: {jwt: realVcToken}}]
                 }
               });
           const verifyUtilsStub2 = sinon.stub(
             verifyUtils, 'verifyCredentialJWT')
-            .resolves({verified: true, signer: {}});
+            .resolves(stubVcResult());
           const updateStub = sinon.stub(
             database.collections.Exchanges, 'updateOne')
             .resolves();
@@ -1386,13 +1405,14 @@ describe('OID4VP JWT VP audience', () => {
             sinon.stub(verifyUtils, 'verifyPresentationJWT')
               .resolves({
                 verified: true,
+                issuer: STUB_HOLDER,
                 verifiablePresentation: {
                   verifiableCredential: [{proof: {jwt: realVcToken}}]
                 }
               });
           const verifyUtilsStub2 = sinon.stub(
             verifyUtils, 'verifyCredentialJWT')
-            .resolves({verified: true, signer: {}});
+            .resolves(stubVcResult());
           const updateStub = sinon.stub(
             database.collections.Exchanges, 'updateOne')
             .resolves();
@@ -1442,13 +1462,14 @@ describe('OID4VP 1.0 vp_token string normalization', () => {
           verifyUtils, 'verifyPresentationJWT')
           .resolves({
             verified: true,
+            issuer: STUB_HOLDER,
             verifiablePresentation: {
               verifiableCredential: [{proof: {jwt: realVcToken}}]
             }
           });
         const verifyUtilsStub2 = sinon.stub(
           verifyUtils, 'verifyCredentialJWT')
-          .resolves({verified: true, signer: {}});
+          .resolves(stubVcResult());
         const updateStub = sinon.stub(
           database.collections.Exchanges, 'updateOne')
           .resolves();
@@ -1506,13 +1527,14 @@ describe('OID4VP 1.0 vp_token string normalization', () => {
           verifyUtils, 'verifyPresentationJWT')
           .resolves({
             verified: true,
+            issuer: STUB_HOLDER,
             verifiablePresentation: {
               verifiableCredential: [{proof: {jwt: realVcToken}}]
             }
           });
         const verifyUtilsStub2 = sinon.stub(
           verifyUtils, 'verifyCredentialJWT')
-          .resolves({verified: true, signer: {}});
+          .resolves(stubVcResult());
         const updateStub = sinon.stub(
           database.collections.Exchanges, 'updateOne')
           .resolves();
@@ -1571,13 +1593,14 @@ describe('OID4VP 1.0 vp_token string normalization', () => {
           verifyUtils, 'verifyPresentationJWT')
           .resolves({
             verified: true,
+            issuer: STUB_HOLDER,
             verifiablePresentation: {
               verifiableCredential: [{proof: {jwt: realVcToken}}]
             }
           });
         const verifyUtilsStub2 = sinon.stub(
           verifyUtils, 'verifyCredentialJWT')
-          .resolves({verified: true, signer: {}});
+          .resolves(stubVcResult());
         const updateStub = sinon.stub(
           database.collections.Exchanges, 'updateOne')
           .resolves();
