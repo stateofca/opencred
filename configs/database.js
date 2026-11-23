@@ -5,8 +5,5 @@
  * SPDX-License-Identifier: BSD-3-Clause
  */
 
-import {config} from '@bedrock/core';
+// A deployment sets `mongodb.url`. dev.js sets the local database name.
 import '@bedrock/mongodb';
-
-// mongodb config
-config.mongodb.name = 'opencred_localhost';

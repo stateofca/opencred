@@ -14,8 +14,6 @@ FROM build-setup AS build
 ARG NODE_AUTH_TOKEN
 USER node
 COPY --chown=node:node . .
-RUN mv dev.js index.js
-
 RUN npm ci --omit=dev --package-lock
 RUN node index.js bundle --webpack-mode production --bundle-mode production
 

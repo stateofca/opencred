@@ -57,13 +57,20 @@ src/
 ├── docs/         these docs (00-configure-workflow.md, etc.)
 ├── test/         unit (test/unit/**, 83 files) + bedrock integration (test/bedrock/**, 40)
 ├── scripts/      generate:config, key/cert generators, sample-oidc-rp.js
-├── dev.js        local entry point (loads configs/combined.yaml → BEDROCK_CONFIG)
+├── index.js      production entry point (release image)
+├── dev.js        local entry point (dev defaults; loads configs/combined.yaml → BEDROCK_CONFIG)
 └── test.js       test entry point
 ```
 
-`dev.js` reads `configs/combined.yaml`, base64-encodes it into
-`BEDROCK_CONFIG`, and calls `bedrock.start()`. `combined.yaml` is a **local,
-gitignored** file (it holds signing keys) — do not read or edit it via tooling.
+`index.js` is the release image's entry point. It takes all configuration
+from the deployment (`BEDROCK_CONFIG` or `BEDROCK_CONFIG_GZIP`) and holds no
+dev defaults.
+
+`dev.js` sets the dev defaults (self-signed certificates accepted, local
+database name), reads `configs/combined.yaml`, base64-encodes it into
+`BEDROCK_CONFIG`, and calls `bedrock.start()`. It is excluded from the Docker
+build. `combined.yaml` is a **local, gitignored** file (it holds signing keys)
+— do not read or edit it via tooling.
 
 ---
 

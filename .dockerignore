@@ -1,3 +1,8 @@
 node_modules/
 npm-debug.log
 .env
+dev.js
+configs/combined.yaml
+configs/combined.generated.yaml
+.env.*
+@scratchpad/

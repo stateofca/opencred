@@ -13,6 +13,17 @@
   workflows that do not set their own list, directly or through `configFrom`.
   Since 10.0.0 the root list was accepted by the schema but ignored, so those
   workflows had no issuer allowlist. An explicit `[]` still accepts any issuer.
+- **Security:** Verify TLS certificates on outgoing HTTPS connections by
+  default. `configs/https-agent.js` set `https-agent.rejectUnauthorized` to
+  `false` in every environment, so a deployment whose config did not set it
+  back to `true` accepted any certificate.
+- **Security:** Ship a production entry point, `index.js`, with no dev
+  defaults. The release image ran `dev.js` renamed to `index.js`, so it
+  carried the dev entry point, which loads a local `configs/combined.yaml`
+  when `BEDROCK_CONFIG` is unset. Dev defaults (self-signed certificates and
+  the `opencred_localhost` database name) now live only in `dev.js`, which is
+  excluded from the Docker build along with `configs/combined.yaml`,
+  `configs/combined.generated.yaml`, `.env.*`, and `@scratchpad/`.
 
 ## 10.6.0 - 2026-11-04
 
