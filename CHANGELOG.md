@@ -1,6 +1,6 @@
 # opencred-platform Changelog
 
-## 10.6.1 - 2026-11-dd
+## 10.6.1 - 2026-11-24
 
 ### Fixed
 - **Security:** Validate every certificate in an `x5c` chain, including the
