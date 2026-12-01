@@ -1,5 +1,20 @@
 # opencred-platform Changelog
 
+## 10.6.2 - 2026-12-dd
+
+### Fixed
+- **Security:** Update `body-parser` to 1.20.9 (CVE-2026-111181). In 1.20.8,
+  one unauthenticated request with a compressed body followed by trailing
+  bytes crashes the process. Body parsing runs on every route before auth.
+
+### Changed
+- Update dependencies within their existing ranges:
+  - `body-parser` 2.4.0 (used by `swagger-ui-express`)
+  - `undici` 6.29.1
+  - `zod` 4.6.7, and raise its range to `^4.6.7`
+  - `cross-spawn` 7.1.2
+  - `fast-uri`, `fastify`, `postcss-selector-parser`, and `qs`
+
 ## 10.6.1 - 2026-11-24
 
 ### Fixed
