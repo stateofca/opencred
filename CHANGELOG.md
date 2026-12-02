@@ -1,5 +1,19 @@
 # opencred-platform Changelog
 
+## 10.6.3 - 2026-12-dd
+
+### Fixed
+- Write DCQL claim paths as OID4VP 1.0 claims path pointers. The `type` and
+  `@context` claims on `jwt_vc_json` and `ldp_vc` credential queries now use
+  `["type", null]` and `["@context", null]`, evaluated from the credential
+  root. They were JSONPath strings such as `$.type` and `$.vc.type`, which
+  OID4VP 1.0 does not allow, so a wallet that matches DCQL claims found no
+  credentials.
+- Match `type` and `@context` claims written as claims path pointers when
+  checking a presented credential against the DCQL query. These claims were
+  skipped before, so a `dcql_query` override that used pointers checked only
+  `meta.type_values`. JSONPath claim paths are still recognized.
+
 ## 10.6.2 - 2026-12-02
 
 ### Fixed

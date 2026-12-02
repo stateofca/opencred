@@ -13,10 +13,13 @@ import {getDcqlQuery} from '../../lib/workflows/common/oid4vp.js';
 const VC_BASE_IRI =
   'https://www.w3.org/2018/credentials#VerifiableCredential';
 
-const LDP_CONTEXT_PATH = ['$[\'@context\']'];
-const LDP_TYPE_PATH = ['$.type'];
-const JWT_CONTEXT_PATH = ['$.vc[\'@context\']', '$[\'@context\']'];
-const JWT_TYPE_PATH = ['$.vc.type', '$.verifiableCredential.type', '$.type'];
+// OID4VP 1.0 claims path pointers (Section 7.1). For W3C VC formats the
+// pointer starts at the credential root (Appendix B.1.2), so `jwt_vc_json`
+// and `ldp_vc` use the same pointers.
+const LDP_CONTEXT_PATH = ['@context', null];
+const LDP_TYPE_PATH = ['type', null];
+const JWT_CONTEXT_PATH = ['@context', null];
+const JWT_TYPE_PATH = ['type', null];
 
 const OB3_CONTEXT_URLS = [
   'https://www.w3.org/ns/credentials/v2',
@@ -146,7 +149,7 @@ describe('DCQL Query Generation', () => {
         expect(credential.claims.length).to.be(4);
 
         const typeClaims = credential.claims.filter(
-          c => c.path[0] === '$.type');
+          c => c.path[0] === 'type');
         expect(typeClaims.length).to.be(2);
         expect(typeClaims[0]).to.eql({
           path: LDP_TYPE_PATH,
@@ -244,7 +247,7 @@ describe('DCQL Query Generation', () => {
       expect(credential.meta.type_values).to.eql([[VC_BASE_IRI]]);
 
       const typeClaims = credential.claims.filter(
-        c => c.path[0] === '$.type');
+        c => c.path[0] === 'type');
       expect(typeClaims.length).to.be(1);
       expect(typeClaims[0]).to.eql({
         path: LDP_TYPE_PATH,
@@ -291,7 +294,7 @@ describe('DCQL Query Generation', () => {
         expect(ldpCred.format).to.be('ldp_vc');
         expect(ldpCred.meta.type_values).to.eql([[VC_BASE_IRI]]);
         const ldpTypeClaim = ldpCred.claims.find(
-          c => c.path[0] === '$.type');
+          c => c.path[0] === 'type');
         expect(ldpTypeClaim).to.eql({
           path: LDP_TYPE_PATH,
           values: ['OpenBadgeCredential']
@@ -301,7 +304,7 @@ describe('DCQL Query Generation', () => {
         expect(jwtCred.format).to.be('jwt_vc_json');
         expect(jwtCred.meta.type_values).to.eql([[VC_BASE_IRI]]);
         const jwtTypeClaim = jwtCred.claims.find(
-          c => c.path[0] === '$.vc.type');
+          c => c.path[0] === 'type');
         expect(jwtTypeClaim).to.eql({
           path: JWT_TYPE_PATH,
           values: ['AchievementCredential']

@@ -252,6 +252,72 @@ describe('VC Query Match', () => {
           expect(result).to.be(true);
         });
 
+      it('should match a ["type", null] claims path pointer',
+        async () => {
+          const dcqlQuery = {
+            credentials: [{
+              id: 'type-pointer-present',
+              format: 'ldp_vc',
+              claims: [{
+                path: ['type', null],
+                values: ['PermanentResidentCard']
+              }]
+            }]
+          };
+
+          const result = await verifyUtils.checkVcQueryMatch({
+            vc: permanentResidentVc,
+            dcql_query: dcqlQuery
+          });
+
+          expect(result).to.be(true);
+        });
+
+      it('should not match when a ["type", null] value is missing from VC',
+        async () => {
+          const dcqlQuery = {
+            credentials: [{
+              id: 'type-pointer-missing',
+              format: 'jwt_vc_json',
+              claims: [{
+                path: ['type', null],
+                values: ['PermanentResidentCard']
+              }]
+            }]
+          };
+
+          const result = await verifyUtils.checkVcQueryMatch({
+            vc: driverLicenseVc,
+            dcql_query: dcqlQuery
+          });
+
+          expect(result).to.be(false);
+        });
+
+      it('should not match when a ["@context", null] value is missing',
+        async () => {
+          const dcqlQuery = {
+            credentials: [{
+              id: 'context-pointer-missing',
+              format: 'ldp_vc',
+              meta: {
+                type_values: [[VC_BASE_IRI]]
+              },
+              claims: [{
+                path: ['@context', null],
+                values: ['https://example.org/missing/v1']
+              }]
+            }]
+          };
+
+          const result = await verifyUtils.checkVcQueryMatch({
+            vc: permanentResidentVc,
+            dcql_query: dcqlQuery
+          });
+
+          expect(result).to.be(false);
+        });
+
       it('should fail when type_values matches but a claim is unsatisfied',
         async () => {
           const dcqlQuery = {

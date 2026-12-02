@@ -542,18 +542,40 @@ async function checkVcAgainstCredentialQuery(vc, credentialQuery) {
 }
 
 /**
- * Maps a DCQL claim path candidate list to the VC field it targets.
+ * Maps a DCQL claim `path` to the VC field it targets.
  *
- * Recognized paths (in candidate order, first match wins):
+ * Recognized OID4VP 1.0 claims path pointers (Section 7.1), evaluated from
+ * the credential root:
+ *   `['@context']`, `['@context', null]` map to `@context`.
+ *   `['type']`, `['type', null]` map to `type`.
+ *
+ * Also recognized, for `dcql_query` overrides written before OpenCred
+ * emitted claims path pointers, are these JSONPath strings (in candidate
+ * order, first match wins):
  *   `$['@context']`, `$.vc['@context']` map to `@context`.
  *   `$.type`, `$.vc.type`, `$.verifiableCredential.type` map to `type`.
  *
- * @param {Array<string>} pathCandidates - JSONPath strings from a DCQL
- *   claim's `path` array.
+ * @param {Array<string|number|null>} path - A DCQL claim's `path` array.
  * @returns {string|null} - The VC field name (`'@context'` or `'type'`),
- *   or `null` if no candidate matches a known field.
+ *   or `null` if the path does not target a known field.
  */
-function _resolveClaimVcField(pathCandidates) {
+function _resolveClaimVcField(path) {
+  const [first, ...rest] = path;
+  if((first === '@context' || first === 'type') &&
+    (rest.length === 0 || (rest.length === 1 && rest[0] === null))) {
+    return first;
+  }
+  return _resolveJsonPathVcField(path);
+}
+
+/**
+ * Maps a list of legacy JSONPath claim path candidates to the VC field it
+ * targets. See `_resolveClaimVcField`.
+ *
+ * @param {Array<string>} pathCandidates - JSONPath strings.
+ * @returns {string|null} - The VC field name, or `null`.
+ */
+function _resolveJsonPathVcField(pathCandidates) {
   const ctxPaths = new Set([
     '$[\'@context\']',
     '$.vc[\'@context\']'
