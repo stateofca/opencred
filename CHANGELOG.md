@@ -1,6 +1,6 @@
 # opencred-platform Changelog
 
-## 10.6.2 - 2026-12-dd
+## 10.6.2 - 2026-12-02
 
 ### Fixed
 - **Security:** Update `body-parser` to 1.20.9 (CVE-2026-111181). In 1.20.8,
