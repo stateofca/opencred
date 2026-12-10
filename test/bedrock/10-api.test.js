@@ -1223,6 +1223,192 @@ describe('OpenCred API - Microsoft Entra Verified ID Workflow',
         findStub.restore();
       });
 
+    it('should not query the database when the exchangeId cookie is a ' +
+      'JSON object (NoSQL injection attempt)', async function() {
+      const findStub = sinon.stub(database.collections.Exchanges, 'findOne');
+      const getMsalClientStub = sinon.stub(msalUtils, 'getMsalClient')
+        .returns(null);
+      const makeHttpPostRequestStub = sinon
+        .stub(msalUtils, 'makeHttpPostRequest')
+        .resolves({
+          data: {
+            requestId: 'c656dad8-a8fa-4361-baef-51af0c2e428e',
+            url: 'openid://vc/?request_uri=https://requri.example.com/123',
+            expiry: Date.now() + 1000000
+          }
+        });
+      const insertStub = sinon.stub(database.collections.Exchanges, 'insertOne')
+        .resolves();
+
+      let result;
+      let err;
+      try {
+        // cookie-parser's JSONCookies parses a "j:"-prefixed cookie as
+        // JSON, so this cookie arrives as the object {$ne: null} rather
+        // than a string.
+        result = await client
+          .get(`${baseUrl}/context/verification` +
+            '?client_id=test&scope=openid' +
+            '&redirect_uri=https%3A%2F%2Fexample.com', {
+            headers: {
+              Cookie: 'exchangeId=j:{"$ne":null}; accessToken=j:{"$ne":null}'
+            }
+          });
+      } catch(e) {
+        err = e;
+      }
+
+      should.not.exist(err);
+      result.status.should.be.equal(200);
+      findStub.called.should.be.equal(false);
+      result.data.exchangeData.id.should.be.equal(
+        'c656dad8-a8fa-4361-baef-51af0c2e428e');
+
+      findStub.restore();
+      getMsalClientStub.restore();
+      makeHttpPostRequestStub.restore();
+      insertStub.restore();
+    });
+
+    it('should not query the database when the accessToken cookie is a ' +
+      'JSON array (NoSQL injection attempt)', async function() {
+      const findStub = sinon.stub(database.collections.Exchanges, 'findOne');
+      const getMsalClientStub = sinon.stub(msalUtils, 'getMsalClient')
+        .returns(null);
+      const makeHttpPostRequestStub = sinon
+        .stub(msalUtils, 'makeHttpPostRequest')
+        .resolves({
+          data: {
+            requestId: 'c656dad8-a8fa-4361-baef-51af0c2e428e',
+            url: 'openid://vc/?request_uri=https://requri.example.com/123',
+            expiry: Date.now() + 1000000
+          }
+        });
+      const insertStub = sinon.stub(database.collections.Exchanges, 'insertOne')
+        .resolves();
+
+      let result;
+      let err;
+      try {
+        result = await client
+          .get(`${baseUrl}/context/verification` +
+            '?client_id=test&scope=openid' +
+            '&redirect_uri=https%3A%2F%2Fexample.com', {
+            headers: {
+              Cookie: `exchangeId=${entraExchange.id}; accessToken=j:[]`
+            }
+          });
+      } catch(e) {
+        err = e;
+      }
+
+      should.not.exist(err);
+      result.status.should.be.equal(200);
+      findStub.called.should.be.equal(false);
+      result.data.exchangeData.id.should.be.equal(
+        'c656dad8-a8fa-4361-baef-51af0c2e428e');
+
+      findStub.restore();
+      getMsalClientStub.restore();
+      makeHttpPostRequestStub.restore();
+      insertStub.restore();
+    });
+
+    it('should not query the database when only one of the ' +
+      'exchangeId/accessToken cookies is present', async function() {
+      const findStub = sinon.stub(database.collections.Exchanges, 'findOne');
+      const getMsalClientStub = sinon.stub(msalUtils, 'getMsalClient')
+        .returns(null);
+      const makeHttpPostRequestStub = sinon
+        .stub(msalUtils, 'makeHttpPostRequest')
+        .resolves({
+          data: {
+            requestId: 'c656dad8-a8fa-4361-baef-51af0c2e428e',
+            url: 'openid://vc/?request_uri=https://requri.example.com/123',
+            expiry: Date.now() + 1000000
+          }
+        });
+      const insertStub = sinon.stub(database.collections.Exchanges, 'insertOne')
+        .resolves();
+
+      let result;
+      let err;
+      try {
+        result = await client
+          .get(`${baseUrl}/context/verification` +
+            '?client_id=test&scope=openid' +
+            '&redirect_uri=https%3A%2F%2Fexample.com', {
+            headers: {Cookie: `exchangeId=${entraExchange.id}`}
+          });
+      } catch(e) {
+        err = e;
+      }
+
+      should.not.exist(err);
+      result.status.should.be.equal(200);
+      findStub.called.should.be.equal(false);
+      result.data.exchangeData.id.should.be.equal(
+        'c656dad8-a8fa-4361-baef-51af0c2e428e');
+
+      findStub.restore();
+      getMsalClientStub.restore();
+      makeHttpPostRequestStub.restore();
+      insertStub.restore();
+    });
+
+    it('should not resolve a resumed exchange whose workflowId does not ' +
+      'match the requesting workflow', async function() {
+      // Register a second workflow alongside the one the outer beforeEach
+      // stubbed, so the request below can authenticate as a workflow other
+      // than the one entraExchange.workflowId belongs to.
+      config.opencred.workflows.push({
+        ...testWorkflow,
+        clientId: 'test2',
+        type: 'microsoft-entra-verified-id',
+        apiBaseUrl: 'https://api.entra.microsoft.example.com/v1.0',
+        apiLoginBaseUrl: 'https://login.entra.microsoft.example.com',
+        verifierDid: 'did:web:example.com',
+        verifierName: 'Test Entra Verifier 2',
+        acceptedCredentialType: 'Iso18013DriversLicenseCredential'
+      });
+      // Simulates real database matching: only resolves entraExchange when
+      // every filter field equals its stored value, so a filter carrying
+      // the wrong workflowId cannot retrieve it.
+      const findStub = sinon.stub(database.collections.Exchanges, 'findOne')
+        .callsFake(async filter => {
+          const matches = Object.entries(filter).every(
+            ([key, value]) => entraExchange[key] === value);
+          return matches ? entraExchange : null;
+        });
+
+      let result;
+      let err;
+      try {
+        // entraExchange.workflowId is 'test'; request as workflow 'test2'
+        // using that exchange's real exchangeId/accessToken.
+        result = await client
+          .get(`${baseUrl}/context/verification` +
+            '?client_id=test2&scope=openid' +
+            '&redirect_uri=https%3A%2F%2Fexample.com', {
+            headers: {
+              Cookie: `exchangeId=${entraExchange.id}; ` +
+                `accessToken=${entraExchange.accessToken}`
+            }
+          });
+      } catch(e) {
+        err = e;
+      }
+
+      // The filter is scoped to workflow 'test2', so it cannot match
+      // entraExchange (workflowId 'test'); the request 404s instead of
+      // disclosing that exchange's data to a different workflow.
+      should.not.exist(result);
+      should.exist(err);
+      err.status.should.be.equal(404);
+
+      findStub.restore();
+    });
+
     it('should handle falsy exchange when getting status',
       async function() {
         const findStub = sinon.stub(database.collections.Exchanges, 'findOne')
