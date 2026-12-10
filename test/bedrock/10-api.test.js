@@ -1296,7 +1296,7 @@ describe('OpenCred API - Microsoft Entra Verified ID Workflow',
         const findStub = sinon.stub(database.collections.Exchanges, 'findOne')
           .resolves(entraExchange);
         const replaceStub = sinon.stub(database.collections.Exchanges,
-          'replaceOne').resolves();
+          'replaceOne').resolves({matchedCount: 1});
         const dateStub = sinon.stub(Date, 'now').returns(1699635246762);
         const testVpToken = {
           '@context': [
@@ -1381,7 +1381,7 @@ describe('OpenCred API - Microsoft Entra Verified ID Workflow',
         const findStub = sinon.stub(database.collections.Exchanges, 'findOne')
           .resolves(entraExchange);
         const updateStub = sinon.stub(database.collections.Exchanges,
-          'replaceOne').resolves();
+          'replaceOne').resolves({matchedCount: 1});
         let result;
         let err;
         try {
@@ -1415,7 +1415,7 @@ describe('OpenCred API - Microsoft Entra Verified ID Workflow',
         const findStub = sinon.stub(database.collections.Exchanges, 'findOne')
           .resolves(entraExchange);
         const updateStub = sinon.stub(database.collections.Exchanges,
-          'replaceOne').resolves();
+          'replaceOne').resolves({matchedCount: 1});
 
         const {chain, leafKeyPair} = await generateCertificateChain({
           length: 3
@@ -1465,7 +1465,7 @@ describe('OpenCred API - Microsoft Entra Verified ID Workflow',
       const findStub = sinon.stub(database.collections.Exchanges, 'findOne')
         .resolves(entraExchange);
       const updateStub = sinon.stub(database.collections.Exchanges,
-        'replaceOne').resolves();
+        'replaceOne').resolves({matchedCount: 1});
 
       let err;
       try {
@@ -1505,7 +1505,7 @@ describe('OpenCred API - Microsoft Entra Verified ID Workflow',
       const findStub = sinon.stub(database.collections.Exchanges, 'findOne')
         .resolves(entraExchange);
       const replaceStub = sinon.stub(database.collections.Exchanges,
-        'replaceOne').resolves();
+        'replaceOne').resolves({matchedCount: 1});
 
       const {chain} = await generateCertificateChain({
         length: 3
@@ -1550,7 +1550,7 @@ describe('OpenCred API - Microsoft Entra Verified ID Workflow',
       const findStub = sinon.stub(database.collections.Exchanges, 'findOne')
         .resolves(entraExchange);
       const replaceStub = sinon.stub(database.collections.Exchanges,
-        'replaceOne').resolves();
+        'replaceOne').resolves({matchedCount: 1});
 
       const {vpToken} = await generateValidJwtVpToken({
         aud: domainToDidWeb(config.server.baseUri),
@@ -1606,7 +1606,7 @@ describe('OpenCred API - Microsoft Entra Verified ID Workflow',
       const findStub = sinon.stub(database.collections.Exchanges, 'findOne')
         .resolves(entraExchange);
       const replaceStub = sinon.stub(database.collections.Exchanges,
-        'replaceOne').resolves();
+        'replaceOne').resolves({matchedCount: 1});
 
       const {chain, leafKeyPair} = await generateCertificateChain({
         length: 3
@@ -1658,7 +1658,7 @@ describe('OpenCred API - Microsoft Entra Verified ID Workflow',
       const findStub = sinon.stub(database.collections.Exchanges, 'findOne')
         .resolves(entraExchange);
       const replaceStub = sinon.stub(database.collections.Exchanges,
-        'replaceOne').resolves();
+        'replaceOne').resolves({matchedCount: 1});
 
       const {chain, leafKeyPair} = await generateCertificateChain({
         length: 3
@@ -1714,5 +1714,281 @@ describe('OpenCred API - Microsoft Entra Verified ID Workflow',
       replaceStub.restore();
       caStoreStub.restore();
       workflowsStub.restore();
+    });
+
+    describe('verification callback authorization', function() {
+      const requestId = 'c656dad8-a8fa-4361-baef-51af0c2e428e';
+
+      // Stubs httpClient.post so a rejected callback can be asserted to
+      // have never attempted outbound delivery to the relying party.
+      function stubCallbackDelivery() {
+        return sinon.stub(httpClient, 'post').resolves({data: {}});
+      }
+
+      it('should reject a callback for a native workflow exchange',
+        async function() {
+          const nativeExchange = {...entraExchange, state: 'active'};
+          delete nativeExchange.apiAccessToken;
+          const workflowsStub = sinon.stub(config.opencred, 'workflows')
+            .value([{...testWorkflow, type: 'native'}]);
+          const findStub = sinon.stub(database.collections.Exchanges,
+            'findOne').resolves(nativeExchange);
+          const replaceStub = sinon.stub(database.collections.Exchanges,
+            'replaceOne').resolves({matchedCount: 1});
+          const postStub = stubCallbackDelivery();
+
+          let result;
+          let err;
+          try {
+            result = await client.post(`${baseUrl}/verification/callback`, {
+              headers: {Authorization: 'Bearer undefined'},
+              json: {
+                requestId,
+                requestStatus: 'presentation_verified',
+                receipt: {vp_token: 'whatever'}
+              }
+            });
+          } catch(e) {
+            err = e;
+          }
+
+          should.not.exist(result);
+          err.status.should.be.equal(404);
+          err.data?.message.should.be.equal('Could not find exchange');
+          replaceStub.called.should.be.equal(false);
+          postStub.called.should.be.equal(false);
+
+          findStub.restore();
+          replaceStub.restore();
+          postStub.restore();
+          workflowsStub.restore();
+        });
+
+      it('should reject a callback for a VC API workflow exchange',
+        async function() {
+          const vcApiExchange = {...entraExchange, state: 'active'};
+          delete vcApiExchange.apiAccessToken;
+          const workflowsStub = sinon.stub(config.opencred, 'workflows')
+            .value([{...testWorkflow, type: 'vc-api'}]);
+          const findStub = sinon.stub(database.collections.Exchanges,
+            'findOne').resolves(vcApiExchange);
+          const replaceStub = sinon.stub(database.collections.Exchanges,
+            'replaceOne').resolves({matchedCount: 1});
+          const postStub = stubCallbackDelivery();
+
+          let result;
+          let err;
+          try {
+            result = await client.post(`${baseUrl}/verification/callback`, {
+              headers: {Authorization: 'Bearer undefined'},
+              json: {
+                requestId,
+                requestStatus: 'presentation_verified',
+                receipt: {vp_token: 'whatever'}
+              }
+            });
+          } catch(e) {
+            err = e;
+          }
+
+          should.not.exist(result);
+          err.status.should.be.equal(404);
+          err.data?.message.should.be.equal('Could not find exchange');
+          replaceStub.called.should.be.equal(false);
+          postStub.called.should.be.equal(false);
+
+          findStub.restore();
+          replaceStub.restore();
+          postStub.restore();
+          workflowsStub.restore();
+        });
+
+      it('should reject a callback when no callback secret was provisioned',
+        async function() {
+          const unprovisionedExchange = {
+            ...entraExchange, state: 'active', apiAccessToken: ''
+          };
+          const findStub = sinon.stub(database.collections.Exchanges,
+            'findOne').resolves(unprovisionedExchange);
+          const replaceStub = sinon.stub(database.collections.Exchanges,
+            'replaceOne').resolves({matchedCount: 1});
+          const postStub = stubCallbackDelivery();
+
+          let result;
+          let err;
+          try {
+            result = await client.post(`${baseUrl}/verification/callback`, {
+              headers: {Authorization: 'Bearer undefined'},
+              json: {
+                requestId,
+                requestStatus: 'presentation_verified',
+                receipt: {vp_token: 'whatever'}
+              }
+            });
+          } catch(e) {
+            err = e;
+          }
+
+          should.not.exist(result);
+          err.status.should.be.equal(401);
+          err.data?.message.should.be.equal('Invalid access token');
+          replaceStub.called.should.be.equal(false);
+          postStub.called.should.be.equal(false);
+
+          findStub.restore();
+          replaceStub.restore();
+          postStub.restore();
+        });
+
+      it('should reject a callback for an expired exchange', async function() {
+        const expiredExchange = {
+          ...entraExchange,
+          state: 'active',
+          expires: new Date(Date.now() - 1000).toISOString()
+        };
+        const findStub = sinon.stub(database.collections.Exchanges,
+          'findOne').resolves(expiredExchange);
+        const replaceStub = sinon.stub(database.collections.Exchanges,
+          'replaceOne').resolves({matchedCount: 1});
+        const postStub = stubCallbackDelivery();
+
+        let result;
+        let err;
+        try {
+          result = await client.post(`${baseUrl}/verification/callback`, {
+            headers: {
+              Authorization: `Bearer ${expiredExchange.apiAccessToken}`
+            },
+            json: {
+              requestId,
+              requestStatus: 'presentation_verified',
+              receipt: {vp_token: 'whatever'}
+            }
+          });
+        } catch(e) {
+          err = e;
+        }
+
+        should.not.exist(result);
+        err.status.should.be.equal(410);
+        err.data?.message.should.be.equal('Exchange has expired');
+        replaceStub.called.should.be.equal(false);
+        postStub.called.should.be.equal(false);
+
+        findStub.restore();
+        replaceStub.restore();
+        postStub.restore();
+      });
+
+      it('should reject a duplicate callback for an already-completed ' +
+        'exchange', async function() {
+        const completedExchange = {...entraExchange, state: 'complete'};
+        const findStub = sinon.stub(database.collections.Exchanges,
+          'findOne').resolves(completedExchange);
+        const replaceStub = sinon.stub(database.collections.Exchanges,
+          'replaceOne').resolves({matchedCount: 1});
+        const postStub = stubCallbackDelivery();
+
+        let result;
+        let err;
+        try {
+          result = await client.post(`${baseUrl}/verification/callback`, {
+            headers: {
+              Authorization: `Bearer ${completedExchange.apiAccessToken}`
+            },
+            json: {
+              requestId,
+              requestStatus: 'presentation_verified',
+              receipt: {vp_token: 'whatever'}
+            }
+          });
+        } catch(e) {
+          err = e;
+        }
+
+        should.not.exist(result);
+        err.status.should.be.equal(409);
+        err.data?.message.should.be.equal('Exchange is no longer active');
+        replaceStub.called.should.be.equal(false);
+        postStub.called.should.be.equal(false);
+
+        findStub.restore();
+        replaceStub.restore();
+        postStub.restore();
+      });
+
+      it('should reject a callback racing a concurrent state change',
+        async function() {
+          const activeExchange = {...entraExchange, state: 'active'};
+          const findStub = sinon.stub(database.collections.Exchanges,
+            'findOne').resolves(activeExchange);
+          // Another request already moved the exchange on from 'active'
+          // between this request's read and its write.
+          const replaceStub = sinon.stub(database.collections.Exchanges,
+            'replaceOne').resolves({matchedCount: 0});
+          const postStub = stubCallbackDelivery();
+
+          let result;
+          let err;
+          try {
+            result = await client.post(`${baseUrl}/verification/callback`, {
+              headers: {
+                Authorization: `Bearer ${activeExchange.apiAccessToken}`
+              },
+              json: {
+                requestId,
+                requestStatus: 'presentation_verified',
+                receipt: {vp_token: 'whatever'}
+              }
+            });
+          } catch(e) {
+            err = e;
+          }
+
+          should.not.exist(result);
+          err.status.should.be.equal(409);
+          err.data?.message.should.be.equal('Exchange state already changed');
+          postStub.called.should.be.equal(false);
+
+          findStub.restore();
+          replaceStub.restore();
+          postStub.restore();
+        });
+
+      it('should reject a callback with a non-string requestId',
+        async function() {
+          const findStub = sinon.stub(database.collections.Exchanges,
+            'findOne').resolves(entraExchange);
+          const replaceStub = sinon.stub(database.collections.Exchanges,
+            'replaceOne').resolves({matchedCount: 1});
+          const postStub = stubCallbackDelivery();
+
+          let result;
+          let err;
+          try {
+            result = await client.post(`${baseUrl}/verification/callback`, {
+              headers: {Authorization: 'Bearer whatever'},
+              json: {
+                requestId: {$ne: null},
+                requestStatus: 'presentation_verified',
+                receipt: {vp_token: 'whatever'}
+              }
+            });
+          } catch(e) {
+            err = e;
+          }
+
+          should.not.exist(result);
+          err.status.should.be.equal(400);
+          err.data?.message.should.be.equal(
+            'Missing required request parameter: "requestId"');
+          findStub.called.should.be.equal(false);
+          replaceStub.called.should.be.equal(false);
+          postStub.called.should.be.equal(false);
+
+          findStub.restore();
+          replaceStub.restore();
+          postStub.restore();
+        });
     });
   });
