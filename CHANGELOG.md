@@ -1,6 +1,6 @@
 # opencred-platform Changelog
 
-## 10.6.3 - 2026-12-dd
+## 10.6.3 - 2026-12-15
 
 ### Fixed
 - Reject a Microsoft Entra Verified ID callback unless the exchange belongs to
