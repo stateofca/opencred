@@ -173,6 +173,7 @@ describe('OAuth Login Workflow', function() {
       dbStub.resolves({
         _id: 'test',
         ttl: 900,
+        expires: new Date(Date.now() + 60000),
         workflowId: 'test',
         code: 'the-code',
         variables: {
@@ -200,7 +201,7 @@ describe('OAuth Login Workflow', function() {
         database.collections.Exchanges,
         'updateOne'
       );
-      updateStub.resolves(undefined);
+      updateStub.resolves({modifiedCount: 1});
       const keysStub = sinon.stub(config.opencred, 'signingKeys').value([
         exampleKey
       ]);
@@ -372,6 +373,7 @@ describe('OAuth Login Workflow', function() {
     dbStub.onCall(0).resolves({
       _id: 'test',
       ttl: 900,
+      expires: new Date(Date.now() + 60000),
       workflowId: 'test',
       code: 'the-code',
       variables: {
@@ -397,7 +399,7 @@ describe('OAuth Login Workflow', function() {
     });
     dbStub.onCall(1).resolves(undefined);
     const updateStub = sinon.stub(database.collections.Exchanges, 'updateOne');
-    updateStub.resolves(undefined);
+    updateStub.resolves({modifiedCount: 1});
 
     const keysStub = sinon.stub(config.opencred, 'signingKeys').value([
       exampleKey
@@ -450,6 +452,7 @@ describe('OAuth Login Workflow', function() {
     dbStub.resolves({
       _id: 'test',
       ttl: 900,
+      expires: new Date(Date.now() + 60000),
       workflowId: 'test',
       code: 'the-code',
       variables: {
@@ -474,7 +477,7 @@ describe('OAuth Login Workflow', function() {
       scope: 'openid'
     });
     const updateStub = sinon.stub(database.collections.Exchanges, 'updateOne');
-    updateStub.resolves(undefined);
+    updateStub.resolves({modifiedCount: 1});
 
     const keysStub = sinon.stub(config.opencred, 'signingKeys').value([
       exampleKey
