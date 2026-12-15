@@ -89,10 +89,13 @@ function createMockExchange(workflowId, credentials) {
     _id: 'test',
     id: 'test-exchange',
     ttl: 900,
+    expires: new Date(Date.now() + 60000),
     workflowId,
     state: 'complete',
     step: 'default',
-    oidc: {code: 'the-code', state: 'test'},
+    oidc: {
+      code: 'the-code', state: 'test', redirectUri: 'https://example.com'
+    },
     variables: {
       results: {
         default: {
@@ -151,7 +154,7 @@ describe('OIDC id_token Claims - mdoc and Hybrid', function() {
         .resolves(exchange);
       updateOneStub = sinon.stub(
         database.collections.Exchanges, 'updateOne'
-      ).resolves();
+      ).resolves({modifiedCount: 1});
       signingKeysStub = sinon.stub(config.opencred, 'signingKeys').value([
         exampleKey
       ]);
@@ -210,7 +213,7 @@ describe('OIDC id_token Claims - mdoc and Hybrid', function() {
         .resolves(exchange);
       updateOneStub = sinon.stub(
         database.collections.Exchanges, 'updateOne'
-      ).resolves();
+      ).resolves({modifiedCount: 1});
       signingKeysStub = sinon.stub(config.opencred, 'signingKeys').value([
         exampleKey
       ]);

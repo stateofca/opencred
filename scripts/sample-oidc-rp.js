@@ -184,35 +184,49 @@ function buildEffectiveWorkflow({workflow, clientSecret, clientSecretSource}) {
   };
 }
 
-function rememberState(state) {
-  pendingStates.set(state, Date.now());
+// Each login gets its own nonce and PKCE verifier, kept with its state until
+// the callback redeems the code.
+function startLogin() {
+  const state = crypto.randomBytes(16).toString('hex');
+  const nonce = crypto.randomBytes(16).toString('base64url');
+  const codeVerifier = crypto.randomBytes(32).toString('base64url');
+  const codeChallenge = crypto.createHash('sha256').update(codeVerifier)
+    .digest('base64url');
+  pendingStates.set(state, {createdAt: Date.now(), codeVerifier});
   pruneExpiredStates();
+  return {state, nonce, codeChallenge};
 }
 
 function consumeState(state) {
   if(!state || !pendingStates.has(state)) {
-    return false;
+    return null;
   }
+  const pending = pendingStates.get(state);
   pendingStates.delete(state);
-  return true;
+  return pending;
 }
 
 function pruneExpiredStates() {
   const now = Date.now();
-  for(const [state, createdAt] of pendingStates.entries()) {
+  for(const [state, {createdAt}] of pendingStates.entries()) {
     if(now - createdAt > STATE_TTL_MS) {
       pendingStates.delete(state);
     }
   }
 }
 
-function buildLoginUrl({baseUri, workflow, redirectUri, state}) {
+function buildLoginUrl({
+  baseUri, workflow, redirectUri, state, nonce, codeChallenge
+}) {
   const params = new URLSearchParams({
     client_id: workflow.clientId,
     redirect_uri: redirectUri,
     scope: 'openid',
     response_type: 'code',
-    state
+    state,
+    nonce,
+    code_challenge: codeChallenge,
+    code_challenge_method: 'S256'
   });
   return `${baseUri}/login?${params.toString()}`;
 }
@@ -300,12 +314,13 @@ function isCredentialResolutionFailure({status, payload, rawBody}) {
 }
 
 async function exchangeCodeForToken({
-  baseUri, workflow, code, redirectUri
+  baseUri, workflow, code, redirectUri, codeVerifier
 }) {
   const tokenUrl = `${baseUri}/token`;
   const body = new URLSearchParams({
     grant_type: 'authorization_code',
     code,
+    code_verifier: codeVerifier,
     redirect_uri: redirectUri,
     scope: 'openid'
   });
@@ -692,7 +707,8 @@ async function handleCallback({url, baseUri, workflow, redirectUri}) {
       message: 'Expected ?code=... on the callback URL.'
     });
   }
-  if(!consumeState(state)) {
+  const pending = consumeState(state);
+  if(!pending) {
     return renderErrorPage({
       title: 'Invalid State',
       message: 'The returned state did not match a pending login request.',
@@ -702,7 +718,8 @@ async function handleCallback({url, baseUri, workflow, redirectUri}) {
 
   try {
     const result = await exchangeCodeForToken({
-      baseUri, workflow, code, redirectUri
+      baseUri, workflow, code, redirectUri,
+      codeVerifier: pending.codeVerifier
     });
     if(!result.ok) {
       logTokenExchangeFailure(result);
@@ -737,10 +754,8 @@ function createRpServer({baseUri, workflow, redirectUri}) {
       }
 
       if(url.pathname === '/') {
-        const state = crypto.randomBytes(16).toString('hex');
-        rememberState(state);
         const loginUrl = buildLoginUrl({
-          baseUri, workflow, redirectUri, state
+          baseUri, workflow, redirectUri, ...startLogin()
         });
         sendHtml(res, 200, renderHomePage({
           workflow, loginUrl, redirectUri, baseUri

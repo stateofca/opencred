@@ -364,6 +364,24 @@ workflows:
 callback URLs are allowed; the `redirect_uri` on `/context/login` must match one
 entry.
 
+Two optional `oidc` settings tighten how a client's authorization requests are
+bound to the code it later redeems:
+
+- `requireNonce: true` rejects any request that creates an exchange for the
+  workflow (`/context/login`, `/context/verification`, or
+  `POST /workflows/{id}/exchanges`) unless it carries a non-empty string
+  `nonce`. The nonce is echoed into the `id_token`.
+- `requirePkce: true` rejects the same requests unless they carry an S256
+  `code_challenge`, and rejects at `/token` any code whose exchange was created
+  without one.
+
+```yaml
+    oidc:
+      redirectUri: https://rp.example.gov/signin-opencred
+      requireNonce: true
+      requirePkce: true
+```
+
 This configuration will place an `email` claim in the JWT, and the value of that
 claim will be drawn from `credentialSubject.userEmail` path in the credential
 that is verified to match the workflow requirements, if successfully presented.
@@ -866,7 +884,8 @@ The OIDC workflow follows this process:
 
 * Relying party directs a user's browser to the `/login` endpoint with
   appropriate query parameters `client_id`, `redirect_uri`, `response_type`,
-  `scope`, and `state`.
+  `scope`, `state`, and optionally `nonce`, `code_challenge`, and
+  `code_challenge_method`.
 * The user is presented a login page with a QR code that can be scanned by a
   wallet app for wallets on a different device (using
   [OID4VP](https://openid.github.io/OpenID4VP/openid-4-verifiable-presentations-wg-draft.html))
@@ -890,8 +909,40 @@ Notes:
 * You must configure `claims` of your workflow to specify which claims you
   want to extract from the credential and include in the `id_token` result.
 * `ES256` is the only supported signing algorithm for id_tokens to date.
-* `PKCE` not yet supported.
+* PKCE ([RFC 7636](https://www.rfc-editor.org/rfc/rfc7636)) is supported with
+  the `S256` method only; `plain` is rejected. PKCE is used in addition to
+  client authentication at `/token`, not instead of it.
 * There is no `userinfo` endpoint, the app only supports an `id_token` result.
+
+#### PKCE and nonce migration for existing clients
+
+PKCE is optional for every workflow unless it sets `oidc.requirePkce`, but a
+client that opts in is held to it:
+
+* A client that sends a valid `code_challenge` (with
+  `code_challenge_method=S256`) at `/login` must send the matching
+  `code_verifier` at `/token`. A missing, malformed, or mismatched verifier is
+  rejected and the code stays unredeemed.
+* A client that sends no `code_challenge` must not send a `code_verifier`;
+  `/token` rejects a verifier for a code that was issued without a challenge.
+* A `code_challenge` that is present but malformed, or uses a method other
+  than `S256`, is rejected at `/login` even when PKCE is optional.
+* A code can be redeemed once. Concurrent requests for the same code yield at
+  most one `id_token`.
+
+To move a client to required PKCE and nonce:
+
+1. Have the client send `nonce`, `code_challenge`, and
+   `code_challenge_method=S256` on every authorization request, and
+   `code_verifier` at `/token`. Clients that do this already need no change on
+   the OpenCred side.
+2. Set `oidc.requireNonce: true` and `oidc.requirePkce: true` on the workflow.
+   Logins that were in progress at the time of the change, and any other
+   integration that creates exchanges for the workflow without a nonce and a
+   challenge, are rejected from then on.
+
+`/.well-known/openid-configuration` advertises
+`code_challenge_methods_supported: ["S256"]`.
 
 ### HTTP API Integration
 

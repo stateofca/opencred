@@ -89,7 +89,12 @@ const OpenIdConnectSchema = z.object({
     path: z.string(),
     format: z.enum(['ldp_vc', 'mso_mdoc']).default('ldp_vc')
   })).default([]),
-  idTokenExpirySeconds: z.number().default(3600)
+  idTokenExpirySeconds: z.number().default(3600),
+  // Reject exchange creation without a non-empty string nonce.
+  requireNonce: z.boolean().default(false),
+  // Reject exchange creation without an S256 code_challenge, and reject at
+  // /token any code whose exchange has none.
+  requirePkce: z.boolean().default(false)
 });
 
 // Curates the callback request body. When unset on the callback, the legacy
