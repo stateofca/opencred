@@ -134,6 +134,7 @@ describe('OIDC id_token Claims - mdoc and Hybrid', function() {
         type: 'EnvelopedVerifiableCredential',
         credentialSubject: {
           id: 'data:application/mdl;base64,abc123',
+          'org.iso.18013.5.1.document_number': 'I1234567',
           'org.iso.18013.5.1.given_name': 'Jane',
           'org.iso.18013.5.1.family_name': 'Smith'
         }
@@ -172,7 +173,7 @@ describe('OIDC id_token Claims - mdoc and Hybrid', function() {
       );
       const {payload} = await jwtVerify(result.data.id_token, key);
 
-      expect(payload.sub).to.equal('data:application/mdl;base64,abc123');
+      expect(payload.sub).to.equal('I1234567');
       expect(payload.given_name).to.equal('Jane');
       expect(payload.family_name).to.equal('Smith');
     });
