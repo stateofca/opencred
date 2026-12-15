@@ -323,6 +323,34 @@ function checkVcForVpr(vc, vpr) {
   return true;
 }
 
+// Enveloped credential `data:` media type prefixes and the query `format`
+// each satisfies.
+const ENVELOPED_MEDIA_TYPE_FORMATS = [
+  {prefix: 'data:application/mdl', format: 'mso_mdoc'},
+  {prefix: 'data:application/jwt', format: 'jwt_vc_json'}
+];
+
+function _credentialFormat(vc) {
+  if(vc?.type === 'EnvelopedVerifiableCredential' &&
+    typeof vc?.id === 'string') {
+    for(const {prefix, format} of ENVELOPED_MEDIA_TYPE_FORMATS) {
+      if(vc.id.startsWith(prefix)) {
+        return format;
+      }
+    }
+    return 'enveloped';
+  }
+  return 'ldp_vc';
+}
+
+function _formatMatchesQueryItem(vcFormat, queryItem) {
+  const queryFormats = arrayOf(queryItem.format).filter(Boolean);
+  if(queryFormats.length === 0) {
+    return true;
+  }
+  return queryFormats.includes(vcFormat);
+}
+
 /**
  * Checks if a Verifiable Credential matches a workflow.query array.
  *
@@ -335,9 +363,16 @@ function checkVcForQuery(vc, query) {
     return false;
   }
 
+  const vcFormat = _credentialFormat(vc);
+
   // Check all query items, return true if any match
   for(const queryItem of query) {
     if(!queryItem || typeof queryItem !== 'object') {
+      continue;
+    }
+
+    // Credential format must be one the query item requested.
+    if(!_formatMatchesQueryItem(vcFormat, queryItem)) {
       continue;
     }
 
