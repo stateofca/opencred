@@ -183,19 +183,40 @@ describe('OIDC token redemption redirect_uri binding', function() {
       }
     });
 
-  it('rejects omission when no redirect URI is registered', async () => {
+  it('preserves unbound code redemption with no registered URI', async () => {
     const configured = workflow.oidc.redirectUri;
     workflow.oidc.redirectUri = [];
     try {
-      const {code} = await insert({redirectUri: URI_A});
+      const {id, code} = await insert({});
       const result = await redeem({code});
-      result.status.should.equal(400);
-      result.data.error.should.equal('invalid_grant');
-      should.not.exist(result.data.id_token);
+      result.status.should.equal(200);
+      result.data.id_token.should.be.a('string');
+      const stored = await database.collections.Exchanges.findOne({id});
+      should.equal(stored.oidc.code, null);
     } finally {
       workflow.oidc.redirectUri = configured;
     }
   });
+
+  it('rejects a bound code or supplied URI with no registered URI',
+    async () => {
+      const configured = workflow.oidc.redirectUri;
+      workflow.oidc.redirectUri = [];
+      try {
+        for(const [boundUri, requestUri] of [
+          [URI_A, undefined],
+          [undefined, URI_A]
+        ]) {
+          const {code} = await insert({redirectUri: boundUri});
+          const result = await redeem({code, redirectUri: requestUri});
+          result.status.should.equal(400);
+          result.data.error.should.equal('invalid_grant');
+          should.not.exist(result.data.id_token);
+        }
+      } finally {
+        workflow.oidc.redirectUri = configured;
+      }
+    });
 
   it('rejects an exchange with no bound redirect_uri', async () => {
     const {code} = await insert({});
