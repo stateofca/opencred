@@ -1108,6 +1108,12 @@ describe('OpenCred API - VC-API Workflow', function() {
     result.data.id.should.be.a('string');
     result.data.vcapi.should.be.a('string');
     insertStub.called.should.be.equal(true);
+    const inserted = insertStub.firstCall.args[0];
+    inserted.expires.should.be.instanceof(Date);
+    inserted.expires.getTime().should.equal(
+      inserted.createdAt.getTime() + inserted.ttl * 1000);
+    inserted.recordExpiresAt.getTime().should.be.greaterThan(
+      inserted.expires.getTime());
     zcapStub.called.should.be.equal(true);
 
     insertStub.restore();
