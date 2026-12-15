@@ -282,6 +282,74 @@ describe('OpenCred API - Native Workflow', function() {
     insertStub.restore();
   });
 
+  it('should reject exchange creation authorized by only a partial-scope ' +
+    'exchange token', async function() {
+    const existingExchange = await createExchangeWithAuthRequest({
+      workflow: testWorkflow});
+    const findStub = sinon.stub(database.collections.Exchanges, 'findOne')
+      .callsFake(query => Promise.resolve(
+        query.accessToken && query.accessToken.includes('.') ?
+          null : existingExchange));
+    const insertStub = sinon.stub(database.collections.Exchanges, 'insertOne');
+    const token = await buildExchangeResultToken({
+      exchangeId: existingExchange.id,
+      workflowId: testWorkflow.clientId,
+      procedurePath: 'verification',
+      scope: 'exchange:partial'
+    });
+    let result;
+    let err;
+    try {
+      result = await client
+        .post(`${baseUrl}/workflows/${testWorkflow.clientId}/exchanges`, {
+          headers: {Authorization: `Bearer ${token}`}
+        });
+    } catch(e) {
+      err = e;
+    }
+
+    should.not.exist(result);
+    err.status.should.equal(403);
+    insertStub.called.should.equal(false);
+    findStub.restore();
+    insertStub.restore();
+  });
+
+  it('should reject resetting an exchange authorized by only a ' +
+    'partial-scope exchange token', async function() {
+    const exchange = await createExchangeWithAuthRequest({
+      workflow: testWorkflow});
+    const findStub = sinon.stub(database.collections.Exchanges, 'findOne')
+      .callsFake(query => Promise.resolve(
+        query.accessToken && query.accessToken.includes('.') ?
+          null : exchange));
+    const replaceStub = sinon.stub(
+      database.collections.Exchanges, 'replaceOne');
+    const token = await buildExchangeResultToken({
+      exchangeId: exchange.id,
+      workflowId: testWorkflow.clientId,
+      procedurePath: 'verification',
+      scope: 'exchange:partial'
+    });
+    let result;
+    let err;
+    try {
+      result = await client
+        .post(`${baseUrl}/workflows/${testWorkflow.clientId}/exchanges/` +
+          `${exchange.id}/reset`, {
+          headers: {Authorization: `Bearer ${token}`}
+        });
+    } catch(e) {
+      err = e;
+    }
+
+    should.not.exist(result);
+    err.status.should.equal(403);
+    replaceStub.called.should.equal(false);
+    findStub.restore();
+    replaceStub.restore();
+  });
+
   describe('QR code qr parameter', () => {
     it('should generate QR for qr=interact', async function() {
       const exchange = await createExchangeWithAuthRequest({
