@@ -17,7 +17,7 @@ SPDX-License-Identifier: BSD-3-Clause
         :title="state.error.title"
         :subtitle="state.error.subtitle"
         :message="state.error.message"
-        :resettable="state.error.resettable"
+        :resettable="state.error.resettable && context.canReset !== false"
         @reset="handleResetExchange" />
     </div>
     <div
@@ -373,6 +373,9 @@ const startStatusCheck = () => {
 };
 
 const handleResetExchange = async () => {
+  if(context.value.canReset === false) {
+    return;
+  }
   state.active = true;
 
   try {

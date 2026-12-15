@@ -385,6 +385,7 @@ describe('continuationContext', () => {
       expect(res.data).to.have.property('options');
       expect(res.data).to.have.property('exchangeData');
       expect(res.data.autoRedirectToClient).to.equal(false);
+      expect(res.data.canReset).to.equal(true);
       expect(res.data.workflow.clientId).to.equal('test');
       expect(res.data.workflow.oidc.redirectUri).to.equal('https://example.com');
       expect(res.data.exchangeData.id).to.equal(exchangeId);
@@ -429,6 +430,7 @@ describe('continuationContext', () => {
       );
 
       expect(res.status).to.equal(200);
+      expect(res.data.canReset).to.equal(false);
       expect(res.data.exchangeData).to.have.property('variables');
       expect(res.data.exchangeData.variables.results.default)
         .to.not.have.property('verifiablePresentation');
@@ -489,6 +491,7 @@ describe('continuationContext', () => {
     );
 
     expect(pendingRes.status).to.equal(200);
+    expect(pendingRes.data.canReset).to.equal(false);
     const pendingSerialized = JSON.stringify(pendingRes.data);
     expect(pendingSerialized).to.not.contain(realAccessToken);
     expect(pendingSerialized).to.not.contain(secretPrivateKeyValue);
