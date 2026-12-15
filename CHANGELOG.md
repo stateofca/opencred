@@ -3,8 +3,26 @@
 ## 10.6.3 - 2026-12-dd
 
 ### Fixed
-- Reject a presented credential whose format a query item did not request, so
-  a plain `ldp_vc` credential cannot satisfy an `mso_mdoc`-only query.
+- Reject a Microsoft Entra Verified ID callback unless the exchange belongs to
+  an Entra workflow and has a callback token. A callback for an exchange that is
+  complete, invalid, or expired is rejected, and the new state is written before
+  the relying-party callback is sent.
+- Accept only non-empty string values for the `exchangeId` and `accessToken`
+  cookies and for exchange lookups, and bind a resumed exchange to the
+  requesting workflow.
+- Build the exchange view for an interaction-link (`exchange:partial`) token
+  from a list of display fields. The view no longer includes the exchange access
+  token, workflow variables, pending DC API key material, or the OIDC code
+  outside the login procedure. It returns the partial token for later requests.
+- Reject a partial-scope token on exchange creation and reset with 403. The
+  continuation page no longer offers reset for a partial-scope view.
+- Issue a full-scope result token only for a completed exchange. A failed wallet
+  response gets a partial-scope token and no OIDC record or success-view fields.
+- Refuse to redeem an OIDC authorization code after its exchange expires, and
+  consume each code atomically so it can be redeemed only once. VC API exchanges
+  now store `expires`.
+- Reject a presented credential whose format a query item did not request, so a
+  plain `ldp_vc` credential cannot satisfy an `mso_mdoc`-only query.
 - Reject an OID4VP Draft 18 submission whose format the workflow query did not
   request, so an `ldp_vp` submission cannot be verified on an `mso_mdoc`-only
   workflow.
