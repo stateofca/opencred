@@ -5,6 +5,9 @@
 ### Fixed
 - Reject a presented credential whose format a query item did not request, so
   a plain `ldp_vc` credential cannot satisfy an `mso_mdoc`-only query.
+- Reject an OID4VP Draft 18 submission whose format the workflow query did not
+  request, so an `ldp_vp` submission cannot be verified on an `mso_mdoc`-only
+  workflow.
 - Write DCQL claim paths as OID4VP 1.0 claims path pointers. The `type` and
   `@context` claims on `jwt_vc_json` and `ldp_vc` credential queries now use
   `["type", null]` and `["@context", null]`, evaluated from the credential
