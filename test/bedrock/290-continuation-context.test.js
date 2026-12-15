@@ -438,4 +438,136 @@ describe('continuationContext', () => {
 
       await database.collections.Exchanges.deleteOne({id: exchangeId});
     });
+
+  it('should withhold the real access token and pending DC API key ' +
+    'material for exchange:partial scope, before and after presentation',
+  async () => {
+    const exchangeId = 'ex-partial-dcapi-test';
+    const realAccessToken = 'super-secret-real-access-token';
+    const secretPrivateKeyValue = 'd-component-should-never-leak';
+    const pendingExchange = {
+      id: exchangeId,
+      workflowId: 'test',
+      state: 'active',
+      step: 'default',
+      sequence: 1,
+      ttl: 3600,
+      createdAt: new Date(),
+      accessToken: realAccessToken,
+      variables: {
+        procedurePath: 'verification',
+        profile: '18013-7-Annex-C',
+        authorizationRequest: {
+          nonce: 'nonce-should-never-leak',
+          state: 'authz-state-should-never-leak'
+        },
+        hpkeRecipientPrivateKey: {kty: 'EC', d: secretPrivateKeyValue},
+        base64EncryptionInfo: 'encryption-info',
+        base64DeviceRequest: 'device-request',
+        dcApiRequests: [{
+          profile: '18013-7-Annex-C',
+          requestGroupId: 'group-1',
+          material: {
+            hpkeRecipientPrivateKey: {kty: 'EC', d: secretPrivateKeyValue}
+          }
+        }]
+      },
+      oidc: {code: null, state: 'oidc-state'}
+    };
+    await database.collections.Exchanges.insertOne(pendingExchange);
+
+    const pendingToken = await buildExchangeResultToken({
+      exchangeId,
+      workflowId: 'test',
+      procedurePath: 'verification',
+      scope: 'exchange:partial'
+    });
+    const pendingRes = await client.get(
+      `${baseUrl}/context/continue?exchange_token=${
+        encodeURIComponent(pendingToken)}`
+    );
+
+    expect(pendingRes.status).to.equal(200);
+    const pendingSerialized = JSON.stringify(pendingRes.data);
+    expect(pendingSerialized).to.not.contain(realAccessToken);
+    expect(pendingSerialized).to.not.contain(secretPrivateKeyValue);
+    expect(pendingSerialized).to.not.contain('hpkeRecipientPrivateKey');
+    expect(pendingSerialized).to.not.contain('nonce-should-never-leak');
+    expect(pendingSerialized).to.not.contain('authz-state-should-never-leak');
+    expect(pendingSerialized).to.not.contain('dcApiRequests');
+    expect(pendingSerialized).to.not.contain('base64EncryptionInfo');
+    expect(pendingSerialized).to.not.contain('base64DeviceRequest');
+    // The limited token itself is echoed back as the bearer to keep
+    // polling under the same restricted scope.
+    expect(pendingRes.data.exchangeData.accessToken).to.equal(pendingToken);
+
+    await database.collections.Exchanges.deleteOne({id: exchangeId});
+
+    // After presentation: the exchange completes and an OIDC code is
+    // minted (`handleVerifiedPresentation`), but this is a verification —
+    // not a login — procedure, so the code is still withheld.
+    await database.collections.Exchanges.insertOne({
+      ...pendingExchange,
+      state: 'complete',
+      oidc: {code: 'minted-auth-code', state: 'oidc-state'}
+    });
+
+    const completeToken = await buildExchangeResultToken({
+      exchangeId,
+      workflowId: 'test',
+      procedurePath: 'verification',
+      scope: 'exchange:partial'
+    });
+    const completeRes = await client.get(
+      `${baseUrl}/context/continue?exchange_token=${
+        encodeURIComponent(completeToken)}`
+    );
+
+    expect(completeRes.status).to.equal(200);
+    const completeSerialized = JSON.stringify(completeRes.data);
+    expect(completeSerialized).to.not.contain(realAccessToken);
+    expect(completeSerialized).to.not.contain(secretPrivateKeyValue);
+    expect(completeSerialized).to.not.contain('minted-auth-code');
+    expect(completeRes.data.exchangeData.accessToken)
+      .to.equal(completeToken);
+
+    await database.collections.Exchanges.deleteOne({id: exchangeId});
+  });
+
+  it('should include the OIDC code only for a completed login procedure ' +
+    'under exchange:partial scope', async () => {
+    const exchangeId = 'ex-partial-login-code-test';
+    const realAccessToken = 'raw-login-access-token';
+    await database.collections.Exchanges.insertOne({
+      id: exchangeId,
+      workflowId: 'test',
+      state: 'complete',
+      step: 'default',
+      sequence: 1,
+      ttl: 3600,
+      createdAt: new Date(),
+      accessToken: realAccessToken,
+      variables: {procedurePath: 'login'},
+      oidc: {code: 'login-auth-code', state: 'login-state'}
+    });
+
+    const token = await buildExchangeResultToken({
+      exchangeId,
+      workflowId: 'test',
+      procedurePath: 'login',
+      scope: 'exchange:partial'
+    });
+    const res = await client.get(
+      `${baseUrl}/context/continue?exchange_token=${
+        encodeURIComponent(token)}`
+    );
+
+    expect(res.status).to.equal(200);
+    expect(res.data.exchangeData.oidc.code).to.equal('login-auth-code');
+    expect(res.data.exchangeData.oidc.state).to.equal('login-state');
+    expect(res.data.exchangeData.accessToken).to.equal(token);
+    expect(JSON.stringify(res.data)).to.not.contain(realAccessToken);
+
+    await database.collections.Exchanges.deleteOne({id: exchangeId});
+  });
 });

@@ -594,6 +594,61 @@ describe('OpenCred API - Native Workflow', function() {
     }
   });
 
+  it('should keep the raw access token, OIDC code, and pending DC API key ' +
+    'material out of a partial-scope exchange status response',
+  async function() {
+    const signingKeysStub = sinon.stub(config.opencred, 'signingKeys')
+      .value([{...exampleKey, purpose: ['access_token', 'id_token']}]);
+    const secretPrivateKeyValue = 'd-component-should-never-leak';
+    const exchange = await createExchangeWithAuthRequest({
+      workflow: testWorkflow});
+    exchange.oidc = {code: 'auth-code-should-never-leak', state: 'state'};
+    exchange.variables = {
+      ...exchange.variables,
+      hpkeRecipientPrivateKey: {kty: 'EC', d: secretPrivateKeyValue},
+      base64EncryptionInfo: 'encryption-info-should-never-leak',
+      dcApiRequests: [{
+        profile: '18013-7-Annex-C',
+        requestGroupId: 'group-1',
+        material: {
+          hpkeRecipientPrivateKey: {kty: 'EC', d: secretPrivateKeyValue}
+        }
+      }]
+    };
+    const rawAccessToken = exchange.accessToken;
+    const findStub = sinon.stub(database.collections.Exchanges, 'findOne')
+      .callsFake(query => Promise.resolve(
+        query.accessToken && query.accessToken.includes('.') ?
+          null : exchange
+      ));
+    try {
+      const token = await buildExchangeResultToken({
+        exchangeId: exchange.id,
+        workflowId: testWorkflow.clientId,
+        procedurePath: 'verification',
+        scope: 'exchange:partial'
+      });
+      const result = await client
+        .get(`${baseUrl}/workflows/${testWorkflow.clientId}/exchanges/` +
+          `${exchange.id}`, {
+          headers: {Authorization: `Bearer ${token}`}
+        });
+
+      result.status.should.be.equal(200);
+      const serialized = JSON.stringify(result.data);
+      serialized.should.not.contain(rawAccessToken);
+      serialized.should.not.contain(secretPrivateKeyValue);
+      serialized.should.not.contain('hpkeRecipientPrivateKey');
+      serialized.should.not.contain('dcApiRequests');
+      serialized.should.not.contain('base64EncryptionInfo');
+      // Non-login procedure: the OIDC code is withheld even once minted.
+      serialized.should.not.contain('auth-code-should-never-leak');
+    } finally {
+      findStub.restore();
+      signingKeysStub.restore();
+    }
+  });
+
   it('should allow POST to exchange endpoint', async function() {
     const exchange = await createExchangeWithAuthRequest({
       workflow: testWorkflow});
