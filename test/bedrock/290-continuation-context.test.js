@@ -385,6 +385,7 @@ describe('continuationContext', () => {
       expect(res.data).to.have.property('options');
       expect(res.data).to.have.property('exchangeData');
       expect(res.data.autoRedirectToClient).to.equal(false);
+      expect(res.data.canReset).to.equal(true);
       expect(res.data.workflow.clientId).to.equal('test');
       expect(res.data.workflow.oidc.redirectUri).to.equal('https://example.com');
       expect(res.data.exchangeData.id).to.equal(exchangeId);
@@ -429,6 +430,7 @@ describe('continuationContext', () => {
       );
 
       expect(res.status).to.equal(200);
+      expect(res.data.canReset).to.equal(false);
       expect(res.data.exchangeData).to.have.property('variables');
       expect(res.data.exchangeData.variables.results.default)
         .to.not.have.property('verifiablePresentation');
@@ -439,6 +441,56 @@ describe('continuationContext', () => {
 
       await database.collections.Exchanges.deleteOne({id: exchangeId});
     });
+
+  it('should reject any other scoped token for view and reset', async () => {
+    const exchangeId = 'ex-other-scope-reset-test';
+    await database.collections.Exchanges.insertOne({
+      id: exchangeId,
+      workflowId: 'test',
+      state: 'invalid',
+      step: 'default',
+      sequence: 1,
+      ttl: 3600,
+      createdAt: new Date(),
+      variables: {procedurePath: 'verification'}
+    });
+
+    try {
+      const token = await buildExchangeResultToken({
+        exchangeId,
+        workflowId: 'test',
+        procedurePath: 'verification',
+        scope: 'future:limited'
+      });
+      let viewError;
+      try {
+        await client.get(
+          `${baseUrl}/context/continue?exchange_token=${
+            encodeURIComponent(token)}`
+        );
+      } catch(error) {
+        viewError = error;
+      }
+      expect(viewError?.status).to.equal(401);
+
+      let resetError;
+      try {
+        await client.post(
+          `${baseUrl}/workflows/test/exchanges/${exchangeId}/reset`, {
+            headers: {Authorization: `Bearer ${token}`}
+          });
+      } catch(error) {
+        resetError = error;
+      }
+      expect(resetError?.status).to.equal(401);
+      const stored = await database.collections.Exchanges.findOne({
+        id: exchangeId
+      });
+      expect(stored.state).to.equal('invalid');
+    } finally {
+      await database.collections.Exchanges.deleteOne({id: exchangeId});
+    }
+  });
 
   it('should withhold the real access token and pending DC API key ' +
     'material for exchange:partial scope, before and after presentation',
@@ -489,6 +541,7 @@ describe('continuationContext', () => {
     );
 
     expect(pendingRes.status).to.equal(200);
+    expect(pendingRes.data.canReset).to.equal(false);
     const pendingSerialized = JSON.stringify(pendingRes.data);
     expect(pendingSerialized).to.not.contain(realAccessToken);
     expect(pendingSerialized).to.not.contain(secretPrivateKeyValue);
