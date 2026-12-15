@@ -13,6 +13,9 @@ import {klona} from 'klona';
 import {zcapClient} from '../../common/zcap.js';
 
 import {
+  buildExchangeResultToken, verifyExchangeResultToken
+} from '../../lib/workflows/common.js';
+import {
   convertDerCertificateToPem,
   generateCertificateChain
 } from '../utils/x509.js';
@@ -25,7 +28,6 @@ import {
 import {auditUtils} from '../../common/audit.js';
 import {baseUrl} from '../mock-data.js';
 import {BaseWorkflowService} from '../../lib/workflows/base.js';
-import {buildExchangeResultToken} from '../../lib/workflows/common.js';
 import {config} from '@bedrock/core';
 import {createExchangeWithAuthRequest} from '../utils/exchanges.js';
 import {database} from '../../lib/database.js';
@@ -726,6 +728,11 @@ describe('OpenCred API - Native Workflow', function() {
     result.data.redirect_uri.should.be.a('string');
     result.data.redirect_uri.should.contain('exchange_token=');
     result.data.redirect_uri.should.contain('/verification');
+    const token = new URL(result.data.redirect_uri)
+      .searchParams.get('exchange_token');
+    const payload = await verifyExchangeResultToken(token);
+    // A successful presentation still earns the full result capability.
+    payload.should.not.have.property('scope');
 
     findStub.restore();
     updateStub.restore();

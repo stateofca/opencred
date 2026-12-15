@@ -25,6 +25,7 @@ const exampleWorkflow = {
   clientId: 'test',
   clientSecret: 'testsecret',
   type: 'native',
+  autoRedirectToClient: false,
   query: [{
     type: ['VerifiableCredential']
   }],

@@ -33,6 +33,11 @@ const testRP = {
 
 describe('Audit Presentation', function() {
   this.beforeEach(() => {
+    this.documentLoaderConfig = config.opencred.documentLoader;
+    config.opencred.documentLoader = {
+      ...this.documentLoaderConfig,
+      allowList: ['example-cred-1.edu', 'example-cred-2.edu']
+    };
     this.rpStub = sinon.stub(config.opencred, 'workflows').value([testRP]);
     // Ensure config.opencred.audit exists before stubbing
     if(!config.opencred.audit) {
@@ -45,6 +50,7 @@ describe('Audit Presentation', function() {
   this.afterEach(() => {
     this.rpStub.restore();
     this.enableAuditStub.restore();
+    config.opencred.documentLoader = this.documentLoaderConfig;
   });
 
   describe('valid JWT VP token', function() {
