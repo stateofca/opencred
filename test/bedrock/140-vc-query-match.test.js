@@ -890,6 +890,107 @@ describe('VC Query Match', () => {
       });
     });
 
+    describe('Format Matching', () => {
+      const mdocVc = {
+        '@context': ['https://www.w3.org/ns/credentials/v2'],
+        id: 'data:application/mdl;base64,AAAA',
+        type: 'EnvelopedVerifiableCredential'
+      };
+
+      it('should not match a plain ldp_vc against an mso_mdoc-only query',
+        async () => {
+          const query = [{
+            type: ['DriverLicenseCredential'],
+            format: ['mso_mdoc']
+          }];
+
+          const result = await verifyUtils.checkVcQueryMatch({
+            vc: driverLicenseVc,
+            query
+          });
+
+          expect(result).to.be(false);
+        });
+
+      it('should match an mdoc credential against an mso_mdoc-only query',
+        async () => {
+          const query = [{
+            format: ['mso_mdoc']
+          }];
+
+          const result = await verifyUtils.checkVcQueryMatch({
+            vc: mdocVc,
+            query
+          });
+
+          expect(result).to.be(true);
+        });
+
+      it('should not match an mdoc credential against an ldp_vc-only query',
+        async () => {
+          const query = [{
+            format: ['ldp_vc']
+          }];
+
+          const result = await verifyUtils.checkVcQueryMatch({
+            vc: mdocVc,
+            query
+          });
+
+          expect(result).to.be(false);
+        });
+
+      it('should match a plain ldp_vc when the query lists both formats',
+        async () => {
+          const query = [{
+            type: ['DriverLicenseCredential'],
+            format: ['mso_mdoc', 'ldp_vc']
+          }];
+
+          const result = await verifyUtils.checkVcQueryMatch({
+            vc: driverLicenseVc,
+            query
+          });
+
+          expect(result).to.be(true);
+        });
+
+      it('should match a plain ldp_vc when the query declares no format',
+        async () => {
+          const query = [{
+            type: ['DriverLicenseCredential']
+          }];
+
+          const result = await verifyUtils.checkVcQueryMatch({
+            vc: driverLicenseVc,
+            query
+          });
+
+          expect(result).to.be(true);
+        });
+
+      it('should fall through a non-matching format item to a later one',
+        async () => {
+          const query = [
+            {
+              type: ['DriverLicenseCredential'],
+              format: ['mso_mdoc']
+            },
+            {
+              type: ['DriverLicenseCredential'],
+              format: ['ldp_vc']
+            }
+          ];
+
+          const result = await verifyUtils.checkVcQueryMatch({
+            vc: driverLicenseVc,
+            query
+          });
+
+          expect(result).to.be(true);
+        });
+    });
+
     describe('Non-Matching', () => {
       it('should not match when type doesn\'t match', async () => {
         const query = [{
