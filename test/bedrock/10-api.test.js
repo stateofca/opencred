@@ -38,7 +38,9 @@ import {generateValidSignedCredential} from '../utils/credentials.js';
 import {httpClient} from '@digitalbazaar/http-client';
 import https from 'node:https';
 import {msalUtils} from '../../common/utils.js';
+import {NativeWorkflowService} from '../../lib/workflows/native-workflow.js';
 import {OID4VP_AUTHZ_REQ_JWT_TYP} from '../../lib/workflows/common/oid4vp.js';
+import {VCApiWorkflowService} from '../../lib/workflows/vc-api-workflow.js';
 
 const agent = new https.Agent({rejectUnauthorized: false});
 const client = httpClient.extend({agent});
@@ -1187,6 +1189,32 @@ describe('OpenCred API - VC-API Workflow', function() {
       findStub.restore();
       zcapStub.restore();
       updateDidDocumentHistoryStub.restore();
+    });
+});
+
+describe('Workflow-bound exchange lookups', function() {
+  it('passes the workflow binding through native and VC API services',
+    async function() {
+      const findStub = sinon.stub(database.collections.Exchanges, 'findOne')
+        .resolves(null);
+      try {
+        for(const [service, workflow] of [
+          [new NativeWorkflowService(), {type: 'native'}],
+          [new VCApiWorkflowService(), {type: 'vc-api'}]
+        ]) {
+          const exchange = await service.getExchange({
+            workflow,
+            id: entraExchange.id,
+            accessToken: entraExchange.accessToken,
+            workflowId: 'another-workflow'
+          });
+          should.not.exist(exchange);
+          findStub.lastCall.args[0].workflowId.should.equal(
+            'another-workflow');
+        }
+      } finally {
+        findStub.restore();
+      }
     });
 });
 
