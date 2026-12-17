@@ -945,6 +945,109 @@ To use this flow:
    /workflows/{workflowId}/exchanges/{exchangeId}` until the `state` is
    `complete` or `invalid`.
 
+### Web Application Firewall rules
+
+OpenCred must be run behind a reverse proxy or Web Application Firewall
+(WAF). The `trustProxy` flag MUST be enabled, so the client IP is taken from the
+`X-Forwarded-For` header. Terminate TLS at the WAF and set that header there.
+If the application is reachable without passing through the proxy, a client can
+forge `X-Forwarded-For` and defeat any IP-based rule that you set.
+
+The routes fall into two groups. The first must be reachable from the open
+Internet, because they are called directly by a browser, a wallet app, or an external service. The second group is called only by your application backend
+over an internal channel and must not be exposed to the public Internet
+because the calls can expose PII that is temporarily processed by OpenCred.
+
+#### Publicly routable
+
+These routes are reached by browsers and digital wallets that OpenCred does not
+control. Blocking them will break digital credential presentation flows.
+
+| Route | Method | Called by |
+|---|---|---|
+| `/` `/login` `/verification` `/audit-presentation` | GET | Browser (SPA views) |
+| `/context/login` | GET | Browser, redirected to by your web application |
+| `/context/verification` | GET | Browser, redirected by your web application |
+| `/context/continue` | GET | Browser, from an interaction link |
+| `/config/app.json` | GET | Browser, used to boostrap the OpenCred UI |
+| `/interactions/{exchangeId}` | GET | Browser and wallet (QR / link target) |
+| `/workflows/{workflowId}/exchanges/{exchangeId}` | POST | Wallet (presentation submission) |
+| `/workflows/{workflowId}/exchanges/{exchangeId}/openid/client/authorization/request` | GET, POST | Wallet (OID4VP request) |
+| `/workflows/{workflowId}/exchanges/{exchangeId}/openid/client/authorization/response` | POST | Wallet (OID4VP response) |
+| `/workflows/{workflowId}/exchanges/{exchangeId}/events` | POST | Browser (telemetry; bearer token) |
+| `/verification/callback` | POST | Microsoft Entra Verified ID service |
+| `/.well-known/did.json` | GET | Any verifier resolving the service's `did:web` |
+| `/.well-known/did-configuration.json` | GET | Any client checking domain linkage |
+| `/.well-known/jwks.json` | GET | Relying party validating an `id_token` |
+| `/.well-known/openid-configuration` | GET | OIDC client discovery |
+| `/version` | GET | Operators and automated clients |
+| `/health/live` | GET | Load balancer health checks |
+
+Notes on specific routes:
+
+* `POST /workflows/{workflowId}/exchanges/{exchangeId}` and the two OID4VP
+  `authorization` routes do not use an `Authorization` header. The exchange ID
+  is an unguessable 128-bit random number. Do not add a rule
+  that requires an `Authorization` header on these routes.
+* `/verification/callback` is called by Microsoft Entra, and
+  only when an `microsoft-entra-verified-id` workflow is configured. It contains
+  a per-exchange callback token in the `Authorization` header. If no Entra
+  workflow is in use, block it. Otherwise restrict it to Microsoft's published
+  Entra source ranges rather than exposing it to the whole Internet.
+* `/audit-presentation` accepts a VP token from an unauthenticated caller and
+  performs signature verification and network fetches. Enable the `reCaptcha`
+  option and apply a strict rate limit; see
+  [Configuring Audit](#configuring-audit). If you do not do this, you will
+  enable AI/LLM/bot attacks.
+* `/config/app.json` is served to every browser. It contains configuration
+  related to branding, translations, and workflow display data.
+
+#### Internal use only
+
+These routes are called by your web application's backend. Restrict them at the
+WAF to the backend's source addresses, a private network path, or an mTLS
+client certificate. Do not expose these routes to the public Internet as
+they can temporarily contain transient secrets, PII, and a variety of other
+sensitive information.
+
+| Route | Method | Purpose |
+|---|---|---|
+| `/workflows/{workflowId}/exchanges` | POST | Create an exchange |
+| `/token` | POST | Exchange an OIDC code for an `id_token` |
+| `/workflows/{workflowId}/exchanges/{exchangeId}` | GET | Read exchange state and credential claims |
+| `/workflows/{workflowId}/exchanges/{exchangeId}/reset` | POST | Reset an exchange |
+| `/workflows/{workflowId}/exchanges/{exchangeId}/protocols` | GET | Read protocol URLs |
+| `/api-docs` | GET | OpenAPI documentation |
+
+Notes on specific routes:
+
+* `POST /workflows/{workflowId}/exchanges` and `POST /token` authenticate with
+  the workflow's `clientSecret` over HTTP Basic Auth (or a form body on
+  `/token`). This secret must never be leaked to the public Internet.
+* `GET /workflows/{workflowId}/exchanges/{exchangeId}` returns the verified
+  credential claims, so it is the route where presented PII can be extracted
+  from OpenCred. It accepts either Basic Auth or a Bearer exchange access token.
+  The access token is short-lived and may be given to a browser, so a deployment
+  that polls exchange status from the browser has to allow this route from the
+  Internet. Prefer polling from the relying party's backend and keeping the
+  route internal. This route is the only one whose level of protection depends
+  on the integration pattern.
+* `/api-docs` serves a Open API specification describing every endpoint. It is
+  not required at runtime. Block it in production, or restrict it to internal addresses.
+
+#### Suggested rules
+
+* Deny by default on the internal API endpoints, and allow only the relying
+  party's egress addresses.
+* Rate limit exchange creation per source address, and rate limit
+  `/audit-presentation` more strictly.
+* Keep the request body limit near OpenCred's own 200 KB cap. The OID4VP
+  `authorization/response` route receives the largest legitimate HTTP bodies.
+* Allow only the methods listed above on each route.
+* Do not apply generic SQL-injection or XSS signature rules to the wallet
+  routes. Presentations are large base64url and JSON payloads that routinely
+  trip those signatures and cause valid verifications to fail.
+
 ## Testing
 
 ### Load Testing
