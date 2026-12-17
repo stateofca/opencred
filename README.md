@@ -963,25 +963,25 @@ because the calls can expose PII that is temporarily processed by OpenCred.
 These routes are reached by browsers and digital wallets that OpenCred does not
 control. Blocking them will break digital credential presentation flows.
 
-| Route | Method | Called by |
-|---|---|---|
-| `/` `/login` `/verification` `/audit-presentation` | GET | Browser (SPA views) |
-| `/context/login` | GET | Browser, redirected to by your web application |
-| `/context/verification` | GET | Browser, redirected by your web application |
-| `/context/continue` | GET | Browser, from an interaction link |
-| `/config/app.json` | GET | Browser, used to boostrap the OpenCred UI |
-| `/interactions/{exchangeId}` | GET | Browser and wallet (QR / link target) |
-| `/workflows/{workflowId}/exchanges/{exchangeId}` | POST | Wallet (presentation submission) |
-| `/workflows/{workflowId}/exchanges/{exchangeId}/openid/client/authorization/request` | GET, POST | Wallet (OID4VP request) |
-| `/workflows/{workflowId}/exchanges/{exchangeId}/openid/client/authorization/response` | POST | Wallet (OID4VP response) |
-| `/workflows/{workflowId}/exchanges/{exchangeId}/events` | POST | Browser (telemetry; bearer token) |
-| `/verification/callback` | POST | Microsoft Entra Verified ID service |
-| `/.well-known/did.json` | GET | Any verifier resolving the service's `did:web` |
-| `/.well-known/did-configuration.json` | GET | Any client checking domain linkage |
-| `/.well-known/jwks.json` | GET | Relying party validating an `id_token` |
-| `/.well-known/openid-configuration` | GET | OIDC client discovery |
-| `/version` | GET | Operators and automated clients |
-| `/health/live` | GET | Load balancer health checks |
+| Publicly routable endpoints |
+|---|
+| Route: `GET /`, `GET /login`, `GET /verification`, `GET /audit-presentation`<br>Called by: Browser (SPA views) |
+| Route: `GET /context/login`<br>Called by: Browser, redirected to by your web application |
+| Route: `GET /context/verification`<br>Called by: Browser, redirected by your web application |
+| Route: `GET /context/continue`<br>Called by: Browser, from an interaction link |
+| Route: `GET /config/app.json`<br>Called by: Browser, used to boostrap the OpenCred UI |
+| Route: `GET /interactions/{exchangeId}`<br>Called by: Browser and wallet (QR / link target) |
+| Route: `POST /workflows/{workflowId}/exchanges/{exchangeId}`<br>Called by: Wallet (presentation submission) |
+| Route: `GET /workflows/{workflowId}/exchanges/{exchangeId}/openid/client/authorization/request`, `POST /workflows/{workflowId}/exchanges/{exchangeId}/openid/client/authorization/request`<br>Called by: Wallet (OID4VP request) |
+| Route: `POST /workflows/{workflowId}/exchanges/{exchangeId}/openid/client/authorization/response`<br>Called by: Wallet (OID4VP response) |
+| Route: `POST /workflows/{workflowId}/exchanges/{exchangeId}/events`<br>Called by: Browser (telemetry; bearer token) |
+| Route: `POST /verification/callback`<br>Called by: Microsoft Entra Verified ID service |
+| Route: `GET /.well-known/did.json`<br>Called by: Any verifier resolving the service's `did:web` |
+| Route: `GET /.well-known/did-configuration.json`<br>Called by: Any client checking domain linkage |
+| Route: `GET /.well-known/jwks.json`<br>Called by: Relying party validating an `id_token` |
+| Route: `GET /.well-known/openid-configuration`<br>Called by: OIDC client discovery |
+| Route: `GET /version`<br>Called by: Operators and automated clients |
+| Route: `GET /health/live`<br>Called by: Load balancer health checks |
 
 Notes on specific routes:
 
@@ -1010,14 +1010,14 @@ client certificate. Do not expose these routes to the public Internet as
 they can temporarily contain transient secrets, PII, and a variety of other
 sensitive information.
 
-| Route | Method | Purpose |
-|---|---|---|
-| `/workflows/{workflowId}/exchanges` | POST | Create an exchange |
-| `/token` | POST | Exchange an OIDC code for an `id_token` |
-| `/workflows/{workflowId}/exchanges/{exchangeId}` | GET | Read exchange state and credential claims |
-| `/workflows/{workflowId}/exchanges/{exchangeId}/reset` | POST | Reset an exchange |
-| `/workflows/{workflowId}/exchanges/{exchangeId}/protocols` | GET | Read protocol URLs |
-| `/api-docs` | GET | OpenAPI documentation |
+| Internal use only endpoints |
+|---|
+| Route: `POST /workflows/{workflowId}/exchanges`<br>Purpose: Create an exchange |
+| Route: `POST /token`<br>Purpose: Exchange an OIDC code for an `id_token` |
+| Route: `GET /workflows/{workflowId}/exchanges/{exchangeId}`<br>Purpose: Read exchange state and credential claims |
+| Route: `POST /workflows/{workflowId}/exchanges/{exchangeId}/reset`<br>Purpose: Reset an exchange |
+| Route: `GET /workflows/{workflowId}/exchanges/{exchangeId}/protocols`<br>Purpose: Read protocol URLs |
+| Route: `GET /api-docs`<br>Purpose: OpenAPI documentation |
 
 Notes on specific routes:
 
