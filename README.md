@@ -1080,6 +1080,12 @@ With:
 npm run test:load:qa
 ```
 
+## Contributing
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to report issues and open
+pull requests. Report security issues as described in
+[SECURITY.md](./SECURITY.md).
+
 ## Commercial Support
 
 General commercial support for OpenCred is available through
