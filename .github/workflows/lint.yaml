@@ -11,20 +11,21 @@ on:
   pull_request:
     branches: [main]
 
+permissions: {}
+
 jobs:
   lint:
     if: ${{ vars.WORKFLOW_LINT_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      matrix:
-        node-version: [24.x]
     steps:
       - uses: actions/checkout@v7
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v6
         with:
-          node-version: ${{ matrix.node-version }}
+          persist-credentials: false
+      - name: Use Node.js 22.x
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.x
       - run: npm install
       - name: Run eslint
         run: npm run lint
