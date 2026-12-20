@@ -6,8 +6,8 @@
 # Builds the UAT image and pushes it to ECR. No values are hardcoded: the AWS
 # account, OIDC role, and ECR repo come from GitHub repo/environment variables
 # (Settings > Secrets and variables > Actions > Variables). This workflow is
-# authored in `digitalbazaar/opencred-platform` and runs in
-# `stateofca/opencred-uat`, the UAT build source.
+# authored in `stateofca/opencred` and runs in `stateofca/opencred-uat`, the
+# UAT build source.
 #
 # The build is gated on `vars.WORKFLOW_IMAGE_PUSH_UAT_ENABLED == 'true'`,
 # matching every other workflow in this repo. Set that variable only on the
@@ -71,7 +71,7 @@ jobs:
         uses: actions/checkout@v6
 
       # Extracts `## X.Y.Z` and a `YYYY-MM-DD` release date from CHANGELOG.md.
-      # opencred-platform stamps the day as the `dd` placeholder until release
+      # The CHANGELOG keeps the day as the `dd` placeholder until release
       # (`## 10.3.0 - 2026-07-dd`), so `has_date` is false for unreleased
       # builds — those push a bare-commit-hash image and skip the GH release.
       - name: Extract Version and Check for Date
@@ -90,15 +90,15 @@ jobs:
           echo "commit_hash=$COMMIT_HASH" >> "$GITHUB_OUTPUT"
 
       # Every build from this repo is a release, so an unstamped CHANGELOG date
-      # means `pubrelease` was never run. Fail loudly rather than silently
+      # means the release PR was never merged. Fail loudly rather than silently
       # taking the unreleased path (bare-hash image, no GitHub release).
       - name: Require a stamped CHANGELOG date
         if: steps.extract-version.outputs.has_date != 'true'
         run: |
           echo "::error::CHANGELOG top entry is not dated (found the 'dd' placeholder)."
           echo "Every build from this repo is a release."
-          echo "Run 'pubrelease' on digitalbazaar/opencred-platform to stamp the"
-          echo "date, bump the version, and create the tag — then push main here."
+          echo "Merge the release PR on stateofca/opencred, which stamps the date"
+          echo "and bumps the version, tag vX.Y.Z on main, then push main here."
           exit 1
 
   build-and-push-uat:
