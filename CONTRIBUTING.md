@@ -55,8 +55,10 @@ Contributions are licensed under the [BSD-3-Clause license](./LICENSE).
 - Write commit messages in the imperative mood, capitalized, and ending with a
   period, for example `Reject expired authorization codes.`
 - Describe what the change does and why. Link the issue it addresses, if any.
-- CI runs lint, the test suite, and a dependency vulnerability scan on every
-  pull request. All checks must pass before merge.
+- CI runs lint, the test suite, and a dependency vulnerability scan on pull
+  requests from branches in this repository, but not on pull requests from
+  forks. Run lint and the tests locally as described above. All checks must
+  pass before merge.
 
 The maintainers review pull requests as time allows. There is no fixed
 response time. A pull request is merged once a maintainer approves it and its
