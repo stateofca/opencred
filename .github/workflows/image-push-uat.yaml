@@ -27,7 +27,7 @@
 # Required `vars` (set on the `uat` environment of the building remote):
 #   WORKFLOW_IMAGE_PUSH_UAT_ENABLED  'true' to build on this remote
 #   UAT_ACCOUNT_ID                   e.g. 123456789012
-#   UAT_OIDC_BUILD_ROLE              e.g. opencred-uat-oidc-build
+#   UAT_OIDC_BUILD_ROLE              e.g. uat-oidc-build-role
 #   UAT_ECR_REPO                     e.g. opencred
 #   AWS_REGION                       e.g. us-west-2
 
