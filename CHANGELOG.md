@@ -1,5 +1,12 @@
 # opencred-platform Changelog
 
+## 10.6.4 - Unreleased
+
+### Fixed
+- Validate each OID4VP Draft 18 credential format against the input descriptor
+  it answers, so a workflow that mixes formats checks every submitted
+  credential against its own descriptor rather than the whole query.
+
 ## 10.6.3 - 2026-12-15
 
 ### Fixed
