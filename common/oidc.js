@@ -70,6 +70,7 @@ export const jwtFromExchange = async (exchange, workflow) => {
   }
 
   const {sub, ...claims} = extracted;
+  const nonce = exchange.oidc?.nonce;
   const now = Math.floor(Date.now() / 1000);
   const payload = {
     iss: config.server.baseUri,
@@ -77,8 +78,8 @@ export const jwtFromExchange = async (exchange, workflow) => {
     sub,
     iat: now,
     exp: now + (workflow.oidc?.idTokenExpirySeconds ?? 3600),
-    ...(exchange.oidc?.nonce ? {nonce: exchange.oidc.nonce} : {}),
-    ...claims
+    ...claims,
+    ...(typeof nonce === 'string' ? {nonce} : {})
   };
 
   const jwt = await JWT.sign({payload, header, signFn});

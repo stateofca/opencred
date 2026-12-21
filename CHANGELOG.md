@@ -3,6 +3,9 @@
 ## 10.6.4 - Unreleased
 
 ### Fixed
+- Preserve the OIDC request `nonce` through exchange completion and echo it in
+  the ID token. Ignore non-string values and give the request nonce precedence
+  over a workflow claim with the same name.
 - Validate each OID4VP Draft 18 credential format against the input descriptor
   it answers, so a workflow that mixes formats checks every submitted
   credential against its own descriptor rather than the whole query.

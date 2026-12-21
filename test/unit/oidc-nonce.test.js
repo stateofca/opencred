@@ -11,6 +11,7 @@
  * must be echoed into the id_token payload when present (and omitted when
  * absent). Without it, standards-compliant RPs reject the id_token (IDX21320).
  */
+import {BaseWorkflowService} from '../../lib/workflows/base.js';
 import {config} from '@bedrock/core';
 import crypto from 'node:crypto';
 import expect from 'expect.js';
@@ -48,6 +49,36 @@ function decodeJwtPayload(jwt) {
   return JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
 }
 
+describe('createExchangeMiddleware (OIDC nonce)', () => {
+  async function captureOidc({query, body}) {
+    const service = new BaseWorkflowService();
+    let oidc;
+    service.createWorkflowSpecificExchange = async variables => {
+      oidc = variables.oidc;
+    };
+    const req = {workflow, query, body};
+    await service.createExchangeMiddleware(req, {}, () => {});
+    return oidc;
+  }
+
+  it('ignores repeated nonce query parameters', async () => {
+    const oidc = await captureOidc({query: {nonce: ['a', 'b']}});
+    expect(oidc).to.not.have.property('nonce');
+  });
+
+  it('ignores a non-string body nonce', async () => {
+    const oidc = await captureOidc({body: {nonce: {value: 'a'}}});
+    expect(oidc).to.not.have.property('nonce');
+  });
+
+  it('prefers the query nonce and otherwise uses the body nonce', async () => {
+    const body = {nonce: 'body-nonce'};
+    const query = {nonce: 'query-nonce'};
+    expect((await captureOidc({query, body})).nonce).to.equal('query-nonce');
+    expect((await captureOidc({body})).nonce).to.equal('body-nonce');
+  });
+});
+
 describe('jwtFromExchange (OIDC nonce echo)', () => {
   before(() => {
     // Throwaway P-256 (ES256) signing key so jwtFromExchange can sign.
@@ -73,9 +104,23 @@ describe('jwtFromExchange (OIDC nonce echo)', () => {
     expect(payload.nonce).to.equal('nonce-abc-123');
   });
 
+  it('keeps the request nonce over a workflow claim named nonce', async () => {
+    const jwt = await jwtFromExchange(buildExchange({nonce: 'request-nonce'}), {
+      ...workflow,
+      oidc: {claims: [{name: 'nonce', path: 'userEmail'}]}
+    });
+    expect(decodeJwtPayload(jwt).nonce).to.equal('request-nonce');
+  });
+
   it('omits nonce from the id_token when not on the exchange', async () => {
     const jwt = await jwtFromExchange(buildExchange(), workflow);
     const payload = decodeJwtPayload(jwt);
     expect(payload).to.not.have.property('nonce');
+  });
+
+  it('omits a non-string nonce on an existing exchange', async () => {
+    const jwt = await jwtFromExchange(
+      buildExchange({nonce: ['a', 'b']}), workflow);
+    expect(decodeJwtPayload(jwt)).to.not.have.property('nonce');
   });
 });
