@@ -6,8 +6,7 @@
 # Builds the UAT image and pushes it to ECR. No values are hardcoded: the AWS
 # account, OIDC role, and ECR repo come from GitHub repo/environment variables
 # (Settings > Secrets and variables > Actions > Variables). This workflow is
-# authored in `stateofca/opencred` and runs in `stateofca/opencred-uat`, the
-# UAT build source.
+# authored in `stateofca/opencred` and runs only in the UAT build repo.
 #
 # The build is gated on `vars.WORKFLOW_IMAGE_PUSH_UAT_ENABLED == 'true'`,
 # matching every other workflow in this repo. Set that variable only on the
