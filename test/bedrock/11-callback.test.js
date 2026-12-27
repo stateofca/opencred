@@ -270,10 +270,10 @@ describe('Callback - sendCallback', function() {
     let originalAuthorization;
 
     beforeEach(function() {
-      // config.opencred.authorization may be unset by default, so assign it
-      // directly rather than stubbing a non-existent property.
-      originalAuthorization = config.opencred.authorization;
-      config.opencred.authorization = [{
+      // config.opencred.callbackAuthorization may be unset by default, so assign
+      // it directly rather than stubbing a non-existent property.
+      originalAuthorization = config.opencred.callbackAuthorization;
+      config.opencred.callbackAuthorization = [{
         issuer,
         client_id: 'callback-oauth-client',
         client_secret: 'shhh',
@@ -287,9 +287,9 @@ describe('Callback - sendCallback', function() {
 
     afterEach(function() {
       if(originalAuthorization === undefined) {
-        delete config.opencred.authorization;
+        delete config.opencred.callbackAuthorization;
       } else {
-        config.opencred.authorization = originalAuthorization;
+        config.opencred.callbackAuthorization = originalAuthorization;
       }
     });
 

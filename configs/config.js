@@ -210,8 +210,10 @@ bedrock.events.on('bedrock.init', async () => {
 
     config.opencred = OpenCredConfigSchema.parse(opencred);
     // schema parsing replaces `config.opencred` with a new object that only
-    // has schema-declared fields; derived config must be reattached here
-    config.opencred.authorization = buildAuthorizationConfig({
+    // has schema-declared fields; derived config must be reattached here.
+    // Keep it out of `config.opencred.authorization`, which @bedrock/oauth2-client
+    // scans at startup and fetches tokens for; lib/callback.js fetches lazily.
+    config.opencred.callbackAuthorization = buildAuthorizationConfig({
       workflows: config.opencred.workflows
     });
     validateWorkflowIdentifiers(config.opencred);

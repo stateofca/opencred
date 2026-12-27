@@ -866,11 +866,13 @@ describe('Config - mergeTranslations helper', function() {
   });
 });
 
-describe('Config - authorization', function() {
-  it('should populate opencred.authorization after validation', function() {
+describe('Config - callbackAuthorization', function() {
+  it('should populate opencred.callbackAuthorization after validation', function() {
     // regression: schema validation replaces `config.opencred` with a new
-    // object, which must still carry the derived `authorization` entries
-    // used by callback OAuth token refresh (lib/callback.js)
-    expect(config.opencred.authorization).to.be.an('array');
+    // object, which must still carry the derived callback OAuth entries
+    // used by lib/callback.js. Keep them out of `opencred.authorization`,
+    // which @bedrock/oauth2-client scans and fetches tokens for at startup.
+    expect(config.opencred.callbackAuthorization).to.be.an('array');
+    expect(config.opencred.authorization).to.be(undefined);
   });
 });
