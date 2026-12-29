@@ -475,6 +475,26 @@ describe('computeExchangeOptions', () => {
   });
 
   describe('chapi', () => {
+    it('does not offer CHAPI when the deployment disables it', () => {
+      const result = computeExchangeOptions({
+        ...baseInput,
+        enabledExchangeProtocols: ['openid4vp']
+      });
+      expect(result.pickerEntries.some(e => e.method === 'chapi'))
+        .to.be(false);
+      expect(result.pickerEntries.some(e => e.method === 'qr-and-link'))
+        .to.be(true);
+    });
+
+    it('offers CHAPI when the deployment enables it', () => {
+      const result = computeExchangeOptions({
+        ...baseInput,
+        enabledExchangeProtocols: ['openid4vp', 'chapi']
+      });
+      expect(result.pickerEntries.some(e => e.method === 'chapi'))
+        .to.be(true);
+    });
+
     it('should emit chapi when wallet supports it and chapi is available',
       () => {
         const result = computeExchangeOptions({

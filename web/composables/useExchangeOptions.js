@@ -44,6 +44,7 @@ export function useExchangeOptions() {
     return computeExchangeOptions({
       workflow: wf,
       exchange: ctx.exchangeData || {},
+      enabledExchangeProtocols: ctx.options?.exchangeProtocols ?? [],
       systemWallets,
       oid4vpDefaultProfile: ctx.options?.OID4VPdefault,
       userSettings: userSettings.value ||
