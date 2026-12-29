@@ -7,7 +7,6 @@
 
 import * as brQuasar from '@bedrock/quasar';
 import * as brVue from '@bedrock/vue';
-import * as polyfill from 'credential-handler-polyfill';
 import {
   applyTheme, loadHeaderFonts, setupFavicon} from '@digitalbazaar/cadmv-ui';
 import {config, extend} from '@bedrock/web';
@@ -46,9 +45,6 @@ brVue.initialize({
     app.component('YouTubeVideo', YouTubeVideo);
     app.component('TranslateIcon', TranslateIcon);
     app.component('VerificationView', VerificationView);
-
-    // ensure CHAPI is available
-    await polyfill.loadOnce();
 
     // create router
     const router = createRouter({

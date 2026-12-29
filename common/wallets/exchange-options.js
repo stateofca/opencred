@@ -71,6 +71,8 @@ export function staticInteractionMethodsForProfile(profile) {
  *   `dcApiButtons` to build DC API launch options).
  * @param {object} input.exchange - Exchange object;
  *   `exchange.protocols` keys are profile IDs.
+ * @param {Array<string>} [input.enabledExchangeProtocols] - Deployment's
+ *   permitted exchange protocols. When supplied, CHAPI requires `chapi`.
  * @param {Array<string>} input.systemWallets - Wallet IDs
  *   from `workflow.wallets || options.wallets`,
  *   alias-expanded via `expandWalletAliases`.
@@ -99,6 +101,7 @@ export function computeExchangeOptions(input) {
   const {
     workflow,
     exchange,
+    enabledExchangeProtocols,
     systemWallets = [],
     oid4vpDefaultProfile,
     userSettings = {},
@@ -112,7 +115,9 @@ export function computeExchangeOptions(input) {
     false : (input.dcApiSystemAvailable ?? false);
 
   const formats = extractCredentialFormats(workflow);
-  const availableProfiles = Object.keys(exchange?.protocols ?? {});
+  const availableProfiles = Object.keys(exchange?.protocols ?? {})
+    .filter(profile => profile !== 'chapi' ||
+      enabledExchangeProtocols?.includes('chapi') !== false);
   const systemSet = new Set(systemWallets);
   const enabledUserWallets = userSettings.enabledWallets || [];
   const enabledUserProfiles = userSettings.enabledProfiles || [];

@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  */
 
-import * as polyfill from 'credential-handler-polyfill';
+import {config} from '@bedrock/web';
 
 const recommendedHandlerOrigins = [
   'https://demo.1keep.com/'
@@ -20,11 +20,17 @@ const recommendedHandlerOrigins = [
  * the credentials.
  */
 export async function getCredentials({protocols}) {
-  await polyfill.loadOnce();
-
   if(Object.keys(protocols).length === 0) {
     throw new Error(`protocols is a required field`);
   }
+  if(!config.options?.exchangeProtocols?.includes('chapi')) {
+    throw new Error('CHAPI is disabled for this deployment.');
+  }
+
+  // Loading the polyfill creates the cross-origin mediator frame.
+  const polyfill = await import('credential-handler-polyfill');
+  await polyfill.loadOnce();
+
   const options = {
     VerifiablePresentation: {},
     recommendedHandlerOrigins,
